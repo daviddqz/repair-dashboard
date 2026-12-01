@@ -1280,17 +1280,18 @@ function fillMvn(){
     return r;
   }
 
-  var nCC = 0, nSP = 0;
+  var nCC = 0, nSP = 0, totalAll = 0;
+  Object.keys(d.sp).forEach(function(k){ Object.keys(d.sp[k]).forEach(function(ym){ var r = d.sp[k][ym]; var i; if(mode==='ALL'){ for(i=0;i<16;i++) totalAll += (r[0][i]||0)+(r[1][i]||0); } else if(mode==='TN'){ for(i=0;i<16;i++) totalAll += (r[0][i]||0); } else { for(i=0;i<16;i++) totalAll += (r[1][i]||0); } }); });
   var roots = Array.from(ccM.values()).filter(function(c){ return c.total > 0; })
                   .sort(function(a, b){ return b.total - a.total; });
   roots.forEach(function(c0){
     nCC++;
     h += rowHtml(c0, 0, c0.kids.length > 0, c0.k);
     if(!ST.mexp.has(c0.k)) return;
-    c0.kids.sort(function(a, b){ return b.total - a.total; }).forEach(function(c1){
+    c0.kids.filter(function(x){ return x.total > 0; }).sort(function(a, b){ return b.total - a.total; }).forEach(function(c1){
       h += rowHtml(c1, 1, c1.kids.length > 0, c1.k);
       if(!ST.mexp.has(c1.k)) return;
-      c1.kids.sort(function(a, b){ return b.total - a.total; }).forEach(function(s){
+      c1.kids.filter(function(x){ return x.total > 0; }).sort(function(a, b){ return b.total - a.total; }).forEach(function(s){
         nSP++;
         h += rowHtml(s, 2, false, 'sp:' + s.k);
       });
@@ -1298,7 +1299,7 @@ function fillMvn(){
   });
   h += '</tbody></table>';
   box.innerHTML = h;
-  document.getElementById('mvnCnt').textContent = nCC + ' 国家 · ' + nSP + ' Provider（展开后计）· ' + months.length + ' 个月';
+  document.getElementById('mvnCnt').textContent = roots.length + ' 国家 · ' + Object.keys(d.sp).length + ' Provider · ' + months.length + ' 个月 · 合计 ' + fmt(totalAll) + ' 箱';
 }
 
 function fillMonthMatrix(){
