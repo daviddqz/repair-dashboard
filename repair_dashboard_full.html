@@ -1080,6 +1080,40 @@ function fillCny(){
 }
 
 /* ---- 成本分区：按「国家 → 城市 → Provider → 堆场」展开，与区域明细同构 ---- */
+var MV_TYPES = ['20GP','20HC','40GP','53HC','45HW','40HC','45HC','20RF','40RF','40RH','20OT','40OT','20FR','40FR','20TK','40TK'];
+var MVSCOPE = null, MVTOTAL = 0;
+function mvnScopeAgg(){
+  var d = DATA && DATA.mvn;
+  if(!d || !d.sp) return {};
+  var months = new Set(monthList()), meta = d.meta || {}, out = {};
+  Object.keys(d.sp).forEach(function(spc){
+    var pm = meta[spc]; if(!pm) return;
+    var cc = pm[0], city = pm[1];
+    var tot = 0, byType = [];
+    for(var q = 0; q < 16; q++) byType.push(0);
+    Object.keys(d.sp[spc]).forEach(function(ym){
+      if(!months.has(ym)) return;
+      var r = d.sp[spc][ym];
+      for(var i = 0; i < 16; i++){
+        var v = (r[0][i] || 0) + (r[1][i] || 0);
+        byType[i] += v; tot += v;
+      }
+    });
+    if(!tot) return;
+    var kc = 'cc:' + cc, kt = 'ct:' + cc + '|' + city, ks = 'sp:' + cc + '|' + city + '|' + spc;
+    out[kc] = (out[kc] || 0) + tot;
+    out[kt] = (out[kt] || 0) + tot;
+    out[ks] = (out[ks] || 0) + tot;
+    for(var j = 0; j < 16; j++){
+      if(byType[j]){
+        var kk = 'tp:' + cc + '|' + city + '|' + spc + '|' + MV_TYPES[j];
+        out[kk] = (out[kk] || 0) + byType[j];
+      }
+    }
+  });
+  return out;
+}
+
 function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
   var icon = isLeaf ? '<span class="tw"></span>' : '<span class="tw">'+(open?'▾':'▸')+'</span>';
   var an = attrName || 'data-ycd';
@@ -1090,8 +1124,12 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
     return '<td class="cnb" data-scope="'+esc(scope)+'" data-b="'+b+'" title="点击查看该档明细">'+
       fmt(v)+'<span class="pIn">'+f1(pct(v, tot))+'%</span></td>';
   }
+  var mv = (MVSCOPE && MVSCOPE[scope] != null) ? MVSCOPE[scope] : null;
+  var rr = (mv && mv > 0) ? (n.orders / mv * 100) : null;
   return '<tr class="trow lv'+lv+'" '+attr+'>'+
     '<td>'+icon+esc(name)+(sub?' <span class="ccTag">'+esc(sub)+'</span>':'')+'</td>'+
+    '<td class="mvcell" title="进口空箱移动量 TN-MT + ID-MT">'+(mv==null?'—':fmt(mv))+'</td>'+
+    '<td class="mvcell" title="维修单数 ÷ 进场箱量">'+(rr==null?'—':f1(rr)+'%')+'</td>'+
     '<td>'+fmt(n.orders)+'</td>'+cell('b1')+cell('b2')+cell('b3')+
     '<td>'+money(n.amt)+'</td>'+
     '<td>'+money1(n.orders ? n.amt/n.orders : 0)+'</td>'+
@@ -1105,6 +1143,10 @@ function fillCnyTree(){
 
   var SPN = {};
   GROUPS.forEach(function(g){ if(!SPN[g.spc]) SPN[g.spc] = g.spn; });
+
+  MVSCOPE = mvnScopeAgg();
+  MVTOTAL = 0;
+  Object.keys(MVSCOPE).forEach(function(k){ if(k.indexOf('cc:') === 0) MVTOTAL += MVSCOPE[k]; });
 
   var ccs = Array.from(t.cc.values()).sort(function(a,b){ return b.orders - a.orders; });
   var body = '', nCC = 0, nCT = 0, nSP = 0, nTP = 0;
@@ -1142,13 +1184,14 @@ function fillCnyTree(){
     });
   });
 
-  var H = ['区域 / 堆场 / Provider','维修单数','$0–70','$70–140','$140 以上',
+  var H = ['区域 / 堆场 / Provider','进场箱量','维修/进场%','维修单数','$0–70','$70–140','$140 以上',
            '金额(USD)','平均单价(USD)','平均维修(天)'];
   var h = '<table><thead><tr>'+H.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
   }).join('')+'</tr></thead><tbody>';
-  h += body || '<tr><td colspan="8" class="empty">没有数据</td></tr>';
+  h += body || '<tr><td colspan="10" class="empty">没有数据</td></tr>';
   h += '</tbody><tfoot><tr><td>合计（'+nCC+' 国家 / '+nCT+' 城市 / '+nSP+' Provider / '+nTP+' 箱型）</td>'+
+    '<td>'+fmt(MVTOTAL)+'</td><td>'+f1(pct(o.orders, MVTOTAL || 1))+'%</td>'+
     '<td>'+fmt(o.orders)+'</td>'+
     '<td>'+fmt(o.costB3.b1)+'<span class="pIn">'+f1(pct(o.costB3.b1, o.orders||1))+'%</span></td>'+
     '<td>'+fmt(o.costB3.b2)+'<span class="pIn">'+f1(pct(o.costB3.b2, o.orders||1))+'%</span></td>'+
