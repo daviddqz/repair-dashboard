@@ -1157,10 +1157,7 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
   return '<tr class="trow lv'+lv+'" '+attr+'>'+
     '<td>'+icon+esc(name)+(sub?' <span class="ccTag">'+esc(sub)+'</span>':'')+'</td>'+
 
-    '<td class="mvcell" title="按 SP 汇总的进场箱量，含该 SP 在外地堆场的作业；堆场口径见下一张表">'+(mv==null?'—':fmt(mv))+'</td>'+
-    '<td class="mvcell" title="维修单数 ÷ 进场箱量（SP 口径）">'+(rr==null?'—':f1(rr)+'%')+'</td>'+
-    '<td class="mvcell" title="当月提交的估价单中，箱号命中同月进场空箱的数量">'+(mv==null?'—':fmt(mm))+'</td>'+
-    '<td class="mvcell" title="命中箱号的估价提交 ÷ 进场箱量">'+(mv?f1(mm/mv*100)+'%':'—')+'</td>'+
+    '<td class="mvcell" title="当月提交的估价单中，箱号命中该国家同月进场空箱的数量">'+fmt(mm)+'</td>'+
     '<td>'+fmt(n.orders)+'</td>'+cell('b1')+cell('b2')+cell('b3')+
     '<td>'+money(n.amt)+'</td>'+
     '<td>'+money1(n.orders ? n.amt/n.orders : 0)+'</td>'+
@@ -1217,15 +1214,14 @@ function fillCnyTree(){
     });
   });
 
-  var H = ['区域 / 堆场 / Provider','进场(SP口径)','维修/进场%','估价命中','估价/进场%','维修单数','$0–70','$70–140','$140 以上',
+  var H = ['区域 / 堆场 / Provider','估价命中','维修单数','$0–70','$70–140','$140 以上',
            '金额(USD)','平均单价(USD)','平均维修(天)'];
   var h = '<table><thead><tr>'+H.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
   }).join('')+'</tr></thead><tbody>';
-  h += body || '<tr><td colspan="12" class="empty">没有数据</td></tr>';
+  h += body || '<tr><td colspan="9" class="empty">没有数据</td></tr>';
   h += '</tbody><tfoot><tr><td>合计（'+nCC+' 国家 / '+nCT+' 城市 / '+nSP+' Provider / '+nTP+' 箱型）</td>'+
-    '<td>'+(MVTOTAL?fmt(MVTOTAL):'—')+'</td><td>'+(MVTOTAL?f1(o.orders/MVTOTAL*100)+'%':'—')+'</td>'+
-    '<td>'+(MVTOTAL?fmt(MVTOTALM):'—')+'</td><td>'+(MVTOTAL?f1(MVTOTALM/MVTOTAL*100)+'%':'—')+'</td>'+
+    '<td>'+(MVTOTALM?fmt(MVTOTALM):'0')+'</td>'+
     '<td>'+fmt(o.orders)+'</td>'+
     '<td>'+fmt(o.costB3.b1)+'<span class="pIn">'+f1(pct(o.costB3.b1, o.orders||1))+'%</span></td>'+
     '<td>'+fmt(o.costB3.b2)+'<span class="pIn">'+f1(pct(o.costB3.b2, o.orders||1))+'%</span></td>'+
