@@ -663,7 +663,7 @@ function buildShell(){
       '<div class="card"><h2>单均成本 Yard 排名 TOP 20</h2><div class="desc">只统计维修单 ≥ 20 的 Yard，排除小样本失真；按单均成本降序</div><div id="costTopBox"></div></div>'+
     '</div>'+
     '<div class="card"><h2>维修成本分区（USD）</h2>'+
-      '<div class="desc">按单张维修单金额分 <b>$0–70 / $70–140 / $140 以上</b>三档（等值于原 500 / 1,000 元，1 USD ≈ 7.10 CNY），用于成本量级考核；系统金额本身即 USD。<b>估价命中</b> = 按 <b>Created Date</b> 抓取的 EST 估价提交单（不是已发送 JO 的单据）中，箱号在同月、同国家的进口空箱里出现过的数量；<b>估价/进场%</b> = 估价命中 ÷ 当月进场箱量。只有「同期内有进口、且提交过估价」的箱子才算进口维修</div>'+
+      '<div class="desc">按单张维修单金额分 <b>$0–70 / $70–140 / $140 以上</b>三档（等值于原 500 / 1,000 元，1 USD ≈ 7.10 CNY），用于成本量级考核；系统金额本身即 USD。<b>估价命中</b> = 按 <b>Created Date</b> 抓取的 EST 估价提交单（不是已发送 JO 的单据）中，箱号在同月、同国家的进场空箱里出现过的数量；<b>估价/进场%</b> = 估价命中 ÷ 当月进场箱量。只有「同期内进场、且提交过估价」的箱子才算进场维修</div>'+
       '<div id="cnyBands"></div>'+
       '<div style="margin-top:14px;font-size:12px;color:#4a5668;font-weight:600">分区分布（国家 → 城市 → Provider，点数字看明细，点行展开）</div>'+
       '<div class="tbl-wrap" id="cnyYardBox" style="max-height:460px;margin-top:6px"></div></div>'+
@@ -675,7 +675,7 @@ function buildShell(){
       '<span style="font-size:11.5px;color:#6B7787;margin-left:10px">指标</span><span id="mxMetric"></span>'+
       '<span style="margin-left:auto;color:#6B7787;font-size:11.5px" id="mxCnt"></span></div>'+
       '<div class="tbl-wrap" id="mxBox" style="max-height:520px"></div></div>'+
-    '<div class="card"><h2>进口空箱量（TN-MT + ID-MT，按 SP 汇总）</h2>'+
+    '<div class="card"><h2>进场空箱量（TN-MT + ID-MT，按 SP 汇总）</h2>'+
       '<div class="desc">来源 CIN_M1051 Movement Performance by Location：SOC=Exclude、Bound=IN、Location=Yard；'+
       '按 facility 逐月取数，再按 <b>Handling Vendor（SP Code）</b> 汇总——同一 SP 的多个 facility 相加，'+
       '与右侧维修数据同一棵树（国家 → 城市 →  Provider）。点 + 逐级展开，悬停单元格看箱型拆分</div>'+
@@ -1149,9 +1149,9 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
   var mm = (MVMATCH && MVMATCH[scope]) || 0;
   return '<tr class="trow lv'+lv+'" '+attr+'>'+
     '<td>'+icon+esc(name)+(sub?' <span class="ccTag">'+esc(sub)+'</span>':'')+'</td>'+
-    '<td class="mvcell" title="进口空箱移动量 TN-MT + ID-MT">'+(mv==null?'—':fmt(mv))+'</td>'+
+    '<td class="mvcell" title="进场空箱量 TN-MT + ID-MT">'+(mv==null?'—':fmt(mv))+'</td>'+
     '<td class="mvcell" title="维修单数 ÷ 进场箱量">'+(rr==null?'—':f1(rr)+'%')+'</td>'+
-    '<td class="mvcell" title="当月提交的估价单中，箱号命中同月进口空箱的数量">'+(mv==null?'—':fmt(mm))+'</td>'+
+    '<td class="mvcell" title="当月提交的估价单中，箱号命中同月进场空箱的数量">'+(mv==null?'—':fmt(mm))+'</td>'+
     '<td class="mvcell" title="命中箱号的估价提交 ÷ 进场箱量">'+(mv?f1(mm/mv*100)+'%':'—')+'</td>'+
     '<td>'+fmt(n.orders)+'</td>'+cell('b1')+cell('b2')+cell('b3')+
     '<td>'+money(n.amt)+'</td>'+
@@ -1242,7 +1242,7 @@ function monthList(){
   return ms;
 }
 
-/* ---- 进口空箱量（CIN_M1051，按 SP 汇总，月份列） ---- */
+/* ---- 进场空箱量（CIN_M1051，按 SP 汇总，月份列） ---- */
 var SPMETA = null;
 function spMetaMap(){
   if(SPMETA) return SPMETA;
@@ -1260,7 +1260,7 @@ function fillMvn(){
   if(!box) return;
   var d = DATA.mvn;
   if(!d || !d.sp || !Object.keys(d.sp).length){
-    box.innerHTML = '<div class="empty">暂无进口箱量数据（抓取进行中或未采集）</div>';
+    box.innerHTML = '<div class="empty">暂无进场箱量数据（抓取进行中或未采集）</div>';
     document.getElementById('mvnCnt').textContent = '';
     return;
   }

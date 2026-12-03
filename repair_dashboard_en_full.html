@@ -663,7 +663,7 @@ function buildShell(){
       '<div class="card"><h2>Top 20 yards by average cost</h2><div class="desc">Only yards with ≥ 20 orders, to avoid small-sample noise; sorted by average cost</div><div id="costTopBox"></div></div>'+
     '</div>'+
     '<div class="card"><h2>Repair cost bands (USD)</h2>'+
-      '<div class="desc">Each repair order bucketed into <b>$0–70 / $70–140 / $140+</b> (equivalent to the original RMB 500 / 1,000 bands, 1 USD ≈ 7.10 CNY). System amounts are already USD. <b>Est. matched</b> = EST estimate submissions by <b>Created Date</b> (not JO-sent orders) whose container also appears in the same month&#39;s import empty moves for the same country; <b>Est. / import</b> = matched estimates ÷ import boxes. Only boxes imported in the period and quoted in the period count as import repair volume.</div>'+
+      '<div class="desc">Each repair order bucketed into <b>$0–70 / $70–140 / $140+</b> (equivalent to the original RMB 500 / 1,000 bands, 1 USD ≈ 7.10 CNY). System amounts are already USD. <b>Est. matched</b> = EST estimate submissions by <b>Created Date</b> (not JO-sent orders) whose container also appears in the same month&#39;s gate-in empty boxes for the same country; <b>Est. / gate-in</b> = matched estimates ÷ gate-in boxes. Only boxes gated in empty in the period and quoted in the same period count as gate-in repair volume.</div>'+
       '<div id="cnyBands"></div>'+
       '<div style="margin-top:14px;font-size:12px;color:#4a5668;font-weight:600">Band breakdown (Country → City → Provider; click a number for detail, click a row to expand)</div>'+
       '<div class="tbl-wrap" id="cnyYardBox" style="max-height:460px;margin-top:6px"></div></div>'+
@@ -675,7 +675,7 @@ function buildShell(){
       '<span style="font-size:11.5px;color:#6B7787;margin-left:10px">Metric</span><span id="mxMetric"></span>'+
       '<span style="margin-left:auto;color:#6B7787;font-size:11.5px" id="mxCnt"></span></div>'+
       '<div class="tbl-wrap" id="mxBox" style="max-height:520px"></div></div>'+
-    '<div class="card"><h2>Import empty moves (TN-MT + ID-MT, by SP)</h2>'+
+    '<div class="card"><h2>Gate-in empty (TN-MT + ID-MT, by SP)</h2>'+
       '<div class="desc">Source: CIN_M1051 Movement Performance by Location — SOC=Exclude, Bound=IN, Location=Yard. '+
       'Collected monthly per facility, then rolled up by <b>Handling Vendor (SP Code)</b> — facilities of the same SP are summed. '+
       'Same tree as the repair data (Country → City → Provider). Click + to expand; hover a cell for the type split.</div>'+
@@ -1149,9 +1149,9 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
   var mm = (MVMATCH && MVMATCH[scope]) || 0;
   return '<tr class="trow lv'+lv+'" '+attr+'>'+
     '<td>'+icon+esc(name)+(sub?' <span class="ccTag">'+esc(sub)+'</span>':'')+'</td>'+
-    '<td class="mvcell" title="Import empty moves (TN-MT + ID-MT)">'+(mv==null?'—':fmt(mv))+'</td>'+
+    '<td class="mvcell" title="Gate-in empty boxes (TN-MT + ID-MT)">'+(mv==null?'—':fmt(mv))+'</td>'+
     '<td class="mvcell" title="Repair orders ÷ import boxes">'+(rr==null?'—':f1(rr)+'%')+'</td>'+
-    '<td class="mvcell" title="EST estimates created this month whose container was imported empty in the same month">'+(mv==null?'—':fmt(mm))+'</td>'+
+    '<td class="mvcell" title="EST estimates created this month whose container was gated in empty in the same month">'+(mv==null?'—':fmt(mm))+'</td>'+
     '<td class="mvcell" title="Matched estimates ÷ import boxes">'+(mv?f1(mm/mv*100)+'%':'—')+'</td>'+
     '<td>'+fmt(n.orders)+'</td>'+cell('b1')+cell('b2')+cell('b3')+
     '<td>'+money(n.amt)+'</td>'+
@@ -1209,7 +1209,7 @@ function fillCnyTree(){
     });
   });
 
-  var H = ['Region / Yard / Provider','Import boxes','Repairs / import','Est. matched','Est. / import','Repair orders','$0–70','$70–140','$140+',
+  var H = ['Region / Yard / Provider','Gate-in boxes','Repairs / gate-in','Est. matched','Est. / gate-in','Repair orders','$0–70','$70–140','$140+',
            'Amount (USD)','Avg cost (USD)','Avg repair (days)'];
   var h = '<table><thead><tr>'+H.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
@@ -1928,7 +1928,7 @@ function fillNotes(){
     '<b>7. Date filter</b> — based on J/O Date. Waiting days for open orders are always measured against '+DATA.baseStr+' and do not move with the range.<br>'+
     '<b>8. Anomalies</b> — mutually exclusive, one class per order: (1) future repair date (2) repair before 2020 (3) negative turnaround (gate-in after repair) (4) negative completion (repair before J/O) (5) negative amount (reversal) (6) long dwell (turnaround &gt; 365 days). Classes 1–5 are data errors worth fixing in the system; class 6 is not an error but needs follow-up.<br>'+
     '<b>9. Regional attribution (important)</b> — <b>country = first two letters of SP Code; city = the SP&#39;s main home port</b> (its busiest city within its own country). Office cannot be used directly: CUTPE covers all Taiwan, SDGTH all Thailand, CUSNZ all South China, which would collapse Taiwan into Keelung. A few SPs repair nothing at home (e.g. a Hong Kong vendor working only in Nansha) and fall back to the country&#39;s main city. The regional table stops at Provider level.<br>'+
-    '<b>10. Import empty moves</b> — from CIN_M1051 (SOC=Exclude, Bound=IN, Location=Yard), collected monthly per facility and rolled up by Handling Vendor (SP Code). Import boxes and repair orders share the same tree so the <b>repairs / import</b> ratio is comparable; note that repairs count orders while import counts moves.<br>'+
+    '<b>10. Gate-in empty</b> — from CIN_M1051 (SOC=Exclude, Bound=IN, Location=Yard), collected monthly per facility and rolled up by Handling Vendor (SP Code). Gate-in boxes and repair orders share the same tree so the <b>repairs / gate-in</b> ratio is comparable; note that repairs count orders while gate-in counts moves.<br>'+
     '<b>11. Cross-region work</b> (SP repairing at yards outside its country) in this range: <b>'+fmt((LAST&&LAST.mmTotal)||0)+' orders</b> — see the cross-region card.';
 }
 
