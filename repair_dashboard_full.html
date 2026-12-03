@@ -663,7 +663,7 @@ function buildShell(){
       '<div class="card"><h2>单均成本 Yard 排名 TOP 20</h2><div class="desc">只统计维修单 ≥ 20 的 Yard，排除小样本失真；按单均成本降序</div><div id="costTopBox"></div></div>'+
     '</div>'+
     '<div class="card"><h2>维修成本分区（USD）</h2>'+
-      '<div class="desc">按单张维修单金额分 <b>$0–70 / $70–140 / $140 以上</b>三档（等值于原 500 / 1,000 元，1 USD ≈ 7.10 CNY），用于成本量级考核；系统金额本身即 USD。<b>估价命中</b> = 按 <b>Created Date</b> 抓取的 EST 估价提交单（不是已发送 JO 的单据）中，箱号在同月、同国家的进场空箱里出现过的数量；<b>估价/进场%</b> = 估价命中 ÷ 当月进场箱量。只有「同期内进场、且提交过估价」的箱子才算进场维修</div>'+
+      '<div class="desc">按单张维修单金额分 <b>$0–70 / $70–140 / $140 以上</b>三档（等值于原 500 / 1,000 元，1 USD ≈ 7.10 CNY），用于成本量级考核；系统金额本身即 USD。<b>估价命中</b> = 按 <b>Created Date</b> 抓取的 EST 估价提交单中，箱号在同月、同国家的进场空箱里出现过的数量。<b>进场量与维修比例已移到下方「进场空箱 · 按堆场所在城市」表</b>——进场量按堆场实际收到的 TN-MT/ID-MT 计，不做跨区合并</div>'+
       '<div id="cnyBands"></div>'+
       '<div style="margin-top:14px;font-size:12px;color:#4a5668;font-weight:600">分区分布（国家 → 城市 → Provider，点数字看明细，点行展开）</div>'+
       '<div class="tbl-wrap" id="cnyYardBox" style="max-height:460px;margin-top:6px"></div></div>'+
