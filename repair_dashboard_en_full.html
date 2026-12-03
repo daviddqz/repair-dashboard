@@ -1199,6 +1199,7 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
     '<td class="mvcell" title="TN-MT + ID-MT actually received at this city&#39;s yards (raw system value)">'+fmt(mv)+'</td>'+
     '<td class="mvcell" title="Repair orders ÷ gate-in boxes at this city">'+(mv ? f1(n.orders / mv * 100) + '%' : '—')+'</td>'+
     '<td class="mvcell" title="EST estimates whose container was gated in empty in the same month">'+(mm==null?'—':fmt(mm))+'</td>'+
+    '<td class="mvcell" title="Matched estimates ÷ gate-in boxes at this city">'+((mm!=null&&mv)?f1(mm/mv*100)+'%':'—')+'</td>'+
     '<td>'+fmt(n.orders)+'</td>'+cell('b1')+cell('b2')+cell('b3')+
     '<td>'+money(n.amt)+'</td>'+
     '<td>'+money1(n.orders ? n.amt/n.orders : 0)+'</td>'+
@@ -1258,15 +1259,16 @@ function fillCnyTree(){
     });
   });
 
-  var H = ['Region / Yard / Provider','Gate-in boxes','Repairs / gate-in','Est. matched','Repair orders','$0–70','$70–140','$140+',
+  var H = ['Region / Yard / Provider','Gate-in boxes','Repairs / gate-in','Est. matched','Est. / gate-in','Repair orders','$0–70','$70–140','$140+',
            'Amount (USD)','Avg cost (USD)','Avg repair (days)'];
   var h = '<table><thead><tr>'+H.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
   }).join('')+'</tr></thead><tbody>';
-  h += body || '<tr><td colspan="11" class="empty">No data</td></tr>';
+  h += body || '<tr><td colspan="12" class="empty">No data</td></tr>';
   h += '</tbody><tfoot><tr><td>Total ('+nCC+' countries / '+nCT+' cities / '+nSP+' providers / '+nTP+' types)</td>'+
     '<td>'+fmt(ymvTotal)+'</td><td>'+(ymvTotal?f1(o.orders/ymvTotal*100)+'%':'—')+'</td>'+
     '<td>'+(MVTOTALM?fmt(MVTOTALM):'0')+'</td>'+
+    '<td>'+(ymvTotal?f1(MVTOTALM/ymvTotal*100)+'%':'—')+'</td>'+
     '<td>'+fmt(o.orders)+'</td>'+
     '<td>'+fmt(o.costB3.b1)+'<span class="pIn">'+f1(pct(o.costB3.b1, o.orders||1))+'%</span></td>'+
     '<td>'+fmt(o.costB3.b2)+'<span class="pIn">'+f1(pct(o.costB3.b2, o.orders||1))+'%</span></td>'+
@@ -1730,7 +1732,7 @@ function fillTree(){
   var h = '<table><thead><tr>'+TREE_HEAD.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
   }).join('')+'</tr></thead><tbody>';
-  h += body || '<tr><td colspan="11" class="empty">No matching regions</td></tr>';
+  h += body || '<tr><td colspan="12" class="empty">No matching regions</td></tr>';
   h += '</tbody><tfoot><tr><td>Total (expanded: '+nCT+' cities / '+nSP+' providers / '+nTP+' types)</td>'+
     '<td>'+fmt(o.orders)+'</td><td>'+fmt(o.eqs)+'</td><td>'+fmt(o.done)+'</td><td>'+fmt(o.open)+'</td>'+
     '<td>'+fmt(o.overdue)+'</td><td>'+f1(o.turnMed)+'</td><td>'+money(o.amtTotal)+'</td>'+
