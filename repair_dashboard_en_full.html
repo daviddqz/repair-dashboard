@@ -685,7 +685,7 @@ function buildShell(){
       '<span class="pill" data-mv="ID">ID-MT only</span>'+
       '<span style="margin-left:auto;color:#6B7787;font-size:11.5px" id="mvnCnt"></span></div>'+
       '<div class="tbl-wrap" id="mvnBox" style="max-height:520px"></div></div>'+
-    '<div class="card"><h2>Gate-in empty · by yard location (TN-MT + ID-MT)<span style='font-size:12px;color:#6B7787;font-weight:400'> ← matches port reports</span></h2>'+
+    '<div class="card"><h2>Gate-in empty · by yard location (TN-MT + ID-MT) (matches port reports)</h2>'+
       '<div class="desc">Grouped by <b>where the yard is</b>: country = first two letters of the yard code, city = characters 3-5 (CNSHA→Shanghai). '+
       'These are the movements actually received at each yard and tie out to the CIN_M1051 detail. '+
       'The table above groups by <b>SP home port</b>; the difference is work the SP did at yards outside its home city.</div>'+
@@ -1216,7 +1216,7 @@ function fillCnyTree(){
     });
   });
 
-  var H = ['Region / Yard / Provider','Gate-in boxes','Repairs / gate-in','Est. matched','Est. / gate-in','Repair orders','$0–70','$70–140','$140+',
+  var H = ['Region / Yard / Provider','Gate-in (SP)','Repairs / gate-in','Est. matched','Est. / gate-in','Repair orders','$0–70','$70–140','$140+',
            'Amount (USD)','Avg cost (USD)','Avg repair (days)'];
   var h = '<table><thead><tr>'+H.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
@@ -1717,7 +1717,7 @@ function estCells(r){
 
 
 var YMV_H_ZH = ['区域 / 城市 / 服务商', '进场箱量', '占比'];
-var YMV_H_EN = ['Region / City / Provider', 'Gate-in boxes', 'Share'];
+var YMV_H_EN = ['Region / City / Provider', 'Gate-in boxes', 'Repairs', 'Repairs / gate-in'];
 
 function yardMvAgg(){
   var d = DATA && DATA.mvn;
@@ -1742,9 +1742,22 @@ function yardMvAgg(){
   return out;
 }
 
+function yardRepairAgg(){
+  var o = LAST; if(!o || !o.yards) return {};
+  var byCity = {}, bySP = {};
+  o.yards.forEach(function(y){
+    var g = GROUPS[y.gi]; if(!g) return;
+    var k = g.yc.slice(0, 2) + '|' + g.yc.slice(2, 5);
+    byCity[k] = (byCity[k] || 0) + y.orders;
+    bySP[k + '|' + g.spc] = (bySP[k + '|' + g.spc] || 0) + y.orders;
+  });
+  return {city: byCity, sp: bySP};
+}
+
 function fillYardMv(){
   var box = document.getElementById('yardMvBox');
   if(!box) return;
+  var REP = yardRepairAgg();
   var agg = yardMvAgg();
   if(!agg){ box.innerHTML = '<div class="empty">No data</div>'; return; }
   var EN = true;
@@ -1759,6 +1772,7 @@ function fillYardMv(){
     cities.push(n);
   });
   var grand = Object.keys(byCC).reduce(function(s, k){ return s + byCC[k].total; }, 0) || 1;
+  var grandRep = Object.keys(REP.city || {}).reduce(function(s, k){ return s + REP.city[k]; }, 0);
 
   var h = '<table><thead><tr>' + H.map(function(x, i){
     return '<th style="text-align:' + (i === 0 ? 'left' : 'right') + '">' + x + '</th>';
@@ -1769,33 +1783,39 @@ function fillYardMv(){
   var nC = 0, nCt = 0;
   ccs.forEach(function(c){
     nC++;
-    var openCC = ST.ymvExp.has('cc:' + c.cc);
+    var openCC = ST.ymvExp.has('cc:' + c.cc), repCC = 0;
+    c.cities.forEach(function(x){ repCC += ((REP.city || {})[c.cc + '|' + x.ct] || 0); });
     h += '<tr class="trow lv1" data-ymv="cc:' + c.cc + '">' +
       '<td><span class="tw">' + (openCC ? '\u25be' : '\u25b8') + '</span>' + esc(ccName(c.cc)) +
       ' <span class="ccTag">' + c.cc + '</span></td>' +
       '<td>' + fmt(c.total) + '</td>' +
-      '<td>' + f1(pct(c.total, grand)) + '%</td></tr>';
+      '<td>' + fmt(repCC) + '</td>' +
+      '<td>' + (c.total ? f1(repCC / c.total * 100) + '%' : '—') + '</td></tr>';
     if(!openCC) return;
     c.cities.sort(function(a, b){ return b.total - a.total; }).forEach(function(ct){
       nCt++;
       var openCT = ST.ymvExp.has('cc:' + c.cc + '|' + ct.ct);
+      var repCt = (REP.city || {})[c.cc + '|' + ct.ct] || 0;
       h += '<tr class="trow lv2" data-ymv="ct:' + c.cc + '|' + ct.ct + '">' +
         '<td><span class="tw">' + (openCT ? '\u25be' : '\u25b8') + '</span>' + esc(cityName(c.cc, ct.ct)) +
         ' <span class="ccTag">' + ct.ct + '</span></td>' +
         '<td>' + fmt(ct.total) + '</td>' +
-        '<td>' + f1(pct(ct.total, c.total)) + '%</td></tr>';
+        '<td>' + fmt(repCt) + '</td>' +
+        '<td>' + (ct.total ? f1(repCt / ct.total * 100) + '%' : '—') + '</td></tr>';
       if(!openCT) return;
       Object.keys(ct.sps).sort(function(a, b){ return ct.sps[b] - ct.sps[a]; }).forEach(function(sp){
         var v = ct.sps[sp];
+        var repSp = (REP.sp || {})[c.cc + '|' + ct.ct + '|' + sp] || 0;
         h += '<tr class="trow lv3"><td><span class="tw"></span>' + esc(sp) + ' <span class="ccTag">' +
           f1(pct(v, ct.total)) + '% of city</span></td>' +
-          '<td>' + fmt(v) + '</td><td>' + f1(pct(v, grand)) + '%</td></tr>';
+          '<td>' + fmt(v) + '</td><td>' + fmt(repSp) + '</td>' +
+          '<td>' + (v ? f1(repSp / v * 100) + '%' : '—') + '</td></tr>';
       });
     });
   });
   h += '</tbody><tfoot><tr><td>' + (EN ? 'Total (' + nC + ' countries / ' + nCt + ' cities)'
       : '合计（' + nC + ' 国家 / ' + nCt + ' 城市）') + '</td>' +
-    '<td>' + fmt(grand) + '</td><td>100.0%</td></tr></tfoot></table>';
+    '<td>' + fmt(grand) + '</td><td>' + fmt(grandRep) + '</td><td>' + f1(grandRep / grand * 100) + '%</td></tr></tfoot></table>';
   box.innerHTML = h;
 }
 

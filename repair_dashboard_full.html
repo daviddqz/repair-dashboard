@@ -685,7 +685,7 @@ function buildShell(){
       '<span class="pill" data-mv="ID">仅 ID-MT</span>'+
       '<span style="margin-left:auto;color:#6B7787;font-size:11.5px" id="mvnCnt"></span></div>'+
       '<div class="tbl-wrap" id="mvnBox" style="max-height:520px"></div></div>'+
-    '<div class="card"><h2>进场空箱 · 按堆场所在城市（TN-MT + ID-MT）<span style='font-size:12px;color:#6B7787;font-weight:400'> ← 与港口统计对齐</span></h2>'+
+    '<div class="card"><h2>进场空箱 · 按堆场所在城市（TN-MT + ID-MT）（与港口统计对齐）</h2>'+
       '<div class="desc">按 <b>堆场所在地</b> 归集：国家 = 堆场前两位、城市 = 堆场第 3-5 位（CNSHA→上海）。'+
       '这里的数字就是各堆场实际收到的进场 movement 量，可与 CIN_M1051 明细逐条对上；'+
       '上方那张表按 <b>SP 主港</b>归集，二者差额 = 该 SP 在外地堆场的作业量</div>'+
@@ -1156,8 +1156,9 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
   var mm = (MVMATCH && MVMATCH[scope]) || 0;
   return '<tr class="trow lv'+lv+'" '+attr+'>'+
     '<td>'+icon+esc(name)+(sub?' <span class="ccTag">'+esc(sub)+'</span>':'')+'</td>'+
-    '<td class="mvcell" title="进场空箱量 TN-MT + ID-MT">'+(mv==null?'—':fmt(mv))+'</td>'+
-    '<td class="mvcell" title="维修单数 ÷ 进场箱量">'+(rr==null?'—':f1(rr)+'%')+'</td>'+
+
+    '<td class="mvcell" title="按 SP 汇总的进场箱量，含该 SP 在外地堆场的作业；堆场口径见下一张表">'+(mv==null?'—':fmt(mv))+'</td>'+
+    '<td class="mvcell" title="维修单数 ÷ 进场箱量（SP 口径）">'+(rr==null?'—':f1(rr)+'%')+'</td>'+
     '<td class="mvcell" title="当月提交的估价单中，箱号命中同月进场空箱的数量">'+(mv==null?'—':fmt(mm))+'</td>'+
     '<td class="mvcell" title="命中箱号的估价提交 ÷ 进场箱量">'+(mv?f1(mm/mv*100)+'%':'—')+'</td>'+
     '<td>'+fmt(n.orders)+'</td>'+cell('b1')+cell('b2')+cell('b3')+
@@ -1216,7 +1217,7 @@ function fillCnyTree(){
     });
   });
 
-  var H = ['区域 / 堆场 / Provider','进场箱量','维修/进场%','估价命中','估价/进场%','维修单数','$0–70','$70–140','$140 以上',
+  var H = ['区域 / 堆场 / Provider','进场(SP口径)','维修/进场%','估价命中','估价/进场%','维修单数','$0–70','$70–140','$140 以上',
            '金额(USD)','平均单价(USD)','平均维修(天)'];
   var h = '<table><thead><tr>'+H.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
@@ -1716,8 +1717,8 @@ function estCells(r){
 }
 
 
-var YMV_H_ZH = ['区域 / 城市 / 服务商', '进场箱量', '占比'];
-var YMV_H_EN = ['Region / City / Provider', 'Gate-in boxes', 'Share'];
+var YMV_H_ZH = ['区域 / 城市 / 服务商', '进场箱量', '维修单数', '维修/进场%'];
+var YMV_H_EN = ['Region / City / Provider', 'Gate-in boxes', 'Repairs', 'Repairs / gate-in'];
 
 function yardMvAgg(){
   var d = DATA && DATA.mvn;
@@ -1742,9 +1743,22 @@ function yardMvAgg(){
   return out;
 }
 
+function yardRepairAgg(){
+  var o = LAST; if(!o || !o.yards) return {};
+  var byCity = {}, bySP = {};
+  o.yards.forEach(function(y){
+    var g = GROUPS[y.gi]; if(!g) return;
+    var k = g.yc.slice(0, 2) + '|' + g.yc.slice(2, 5);
+    byCity[k] = (byCity[k] || 0) + y.orders;
+    bySP[k + '|' + g.spc] = (bySP[k + '|' + g.spc] || 0) + y.orders;
+  });
+  return {city: byCity, sp: bySP};
+}
+
 function fillYardMv(){
   var box = document.getElementById('yardMvBox');
   if(!box) return;
+  var REP = yardRepairAgg();
   var agg = yardMvAgg();
   if(!agg){ box.innerHTML = '<div class="empty">No data</div>'; return; }
   var EN = false;
@@ -1759,6 +1773,7 @@ function fillYardMv(){
     cities.push(n);
   });
   var grand = Object.keys(byCC).reduce(function(s, k){ return s + byCC[k].total; }, 0) || 1;
+  var grandRep = Object.keys(REP.city || {}).reduce(function(s, k){ return s + REP.city[k]; }, 0);
 
   var h = '<table><thead><tr>' + H.map(function(x, i){
     return '<th style="text-align:' + (i === 0 ? 'left' : 'right') + '">' + x + '</th>';
@@ -1769,16 +1784,19 @@ function fillYardMv(){
   var nC = 0, nCt = 0;
   ccs.forEach(function(c){
     nC++;
-    var openCC = ST.ymvExp.has('cc:' + c.cc);
+    var openCC = ST.ymvExp.has('cc:' + c.cc), repCC = 0;
+    c.cities.forEach(function(x){ repCC += ((REP.city || {})[c.cc + '|' + x.ct] || 0); });
     h += '<tr class="trow lv1" data-ymv="cc:' + c.cc + '">' +
       '<td><span class="tw">' + (openCC ? '\u25be' : '\u25b8') + '</span>' + esc(ccName(c.cc)) +
       ' <span class="ccTag">' + c.cc + '</span></td>' +
       '<td>' + fmt(c.total) + '</td>' +
-      '<td>' + f1(pct(c.total, grand)) + '%</td></tr>';
+      '<td>' + fmt(repCC) + '</td>' +
+      '<td>' + (c.total ? f1(repCC / c.total * 100) + '%' : '—') + '</td></tr>';
     if(!openCC) return;
     c.cities.sort(function(a, b){ return b.total - a.total; }).forEach(function(ct){
       nCt++;
       var openCT = ST.ymvExp.has('cc:' + c.cc + '|' + ct.ct);
+      var repCt = (REP.city || {})[c.cc + '|' + ct.ct] || 0;
       h += '<tr class="trow lv2" data-ymv="ct:' + c.cc + '|' + ct.ct + '">' +
         '<td><span class="tw">' + (openCT ? '\u25be' : '\u25b8') + '</span>' + esc(cityName(c.cc, ct.ct)) +
         ' <span class="ccTag">' + ct.ct + '</span></td>' +
@@ -1787,15 +1805,17 @@ function fillYardMv(){
       if(!openCT) return;
       Object.keys(ct.sps).sort(function(a, b){ return ct.sps[b] - ct.sps[a]; }).forEach(function(sp){
         var v = ct.sps[sp];
+        var repSp = (REP.sp || {})[c.cc + '|' + ct.ct + '|' + sp] || 0;
         h += '<tr class="trow lv3"><td><span class="tw"></span>' + esc(sp) + ' <span class="ccTag">' +
           f1(pct(v, ct.total)) + '% of city</span></td>' +
-          '<td>' + fmt(v) + '</td><td>' + f1(pct(v, grand)) + '%</td></tr>';
+          '<td>' + fmt(v) + '</td><td>' + fmt(repSp) + '</td>' +
+          '<td>' + (v ? f1(repSp / v * 100) + '%' : '—') + '</td></tr>';
       });
     });
   });
   h += '</tbody><tfoot><tr><td>' + (EN ? 'Total (' + nC + ' countries / ' + nCt + ' cities)'
       : '合计（' + nC + ' 国家 / ' + nCt + ' 城市）') + '</td>' +
-    '<td>' + fmt(grand) + '</td><td>100.0%</td></tr></tfoot></table>';
+    '<td>' + fmt(grand) + '</td><td>' + fmt(grandRep) + '</td><td>' + f1(grandRep / grand * 100) + '%</td></tr></tfoot></table>';
   box.innerHTML = h;
 }
 
