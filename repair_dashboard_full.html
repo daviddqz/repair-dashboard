@@ -1141,6 +1141,35 @@ function mvnMatchAgg(){
   return out;
 }
 
+var YMVC = null, YMVT = null, YMVS = null;
+function buildYardMv(){
+  var d = DATA.mvn && DATA.mvn.yard; if(!d){ YMVC={}; YMVT={}; YMVS={}; return; }
+  var set = {}; monthList().forEach(function(m){ set[m] = 1; });
+  YMVC = {}; YMVT = {}; YMVS = {};
+  Object.keys(d).forEach(function(k){
+    var p = k.split('|'), cc = p[0], ct = p[1], spc = p[2] || '';
+    var per = d[k], tot = 0;
+    Object.keys(per).forEach(function(ym){
+      if(!set[ym]) return;
+      tot += (per[ym][0] || 0) + (per[ym][1] || 0);
+    });
+    if(!tot) return;
+    YMVC[cc] = (YMVC[cc] || 0) + tot;
+    var t = cc + '|' + ct;
+    YMVT[t] = (YMVT[t] || 0) + tot;
+    if(spc){ var s = t + '|' + spc; YMVS[s] = (YMVS[s] || 0) + tot; }
+  });
+}
+function yardBoxes(scope){
+  if(!YMVC) buildYardMv();
+  var i = scope.indexOf(':');
+  var p = i >= 0 ? scope.slice(i + 1) : scope;
+  var parts = p.split('|');
+  if(parts.length >= 3) return YMVS[p] || 0;
+  if(parts.length === 2) return YMVT[p] || 0;
+  return YMVC[p] || 0;
+}
+
 function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
   var icon = isLeaf ? '<span class="tw"></span>' : '<span class="tw">'+(open?'▾':'▸')+'</span>';
   var an = attrName || 'data-ycd';
@@ -1151,13 +1180,15 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
     return '<td class="cnb" data-scope="'+esc(scope)+'" data-b="'+b+'" title="点击查看该档明细">'+
       fmt(v)+'<span class="pIn">'+f1(pct(v, tot))+'%</span></td>';
   }
-  var mv = (MVSCOPE && MVSCOPE[scope] != null) ? MVSCOPE[scope] : null;
+  var mv = yardBoxes(scope);
   var rr = (mv && mv > 0) ? (n.orders / mv * 100) : null;
   var mm = (MVMATCH && MVMATCH[scope]) || 0;
   return '<tr class="trow lv'+lv+'" '+attr+'>'+
     '<td>'+icon+esc(name)+(sub?' <span class="ccTag">'+esc(sub)+'</span>':'')+'</td>'+
 
-    '<td class="mvcell" title="当月提交的估价单中，箱号命中该国家同月进场空箱的数量">'+fmt(mm)+'</td>'+
+    '<td class="mvcell" title="该城市各堆场实际收到的 TN-MT + ID-MT（系统原值，不跨区合并）">'+fmt(mv)+'</td>'+
+    '<td class="mvcell" title="维修单数 ÷ 该城市进场箱量">'+(mv ? f1(n.orders / mv * 100) + '%' : '—')+'</td>'+
+    '<td class="mvcell" title="当月提交的估价单中，箱号命中同月进场空箱的数量">'+fmt(mm)+'</td>'+
     '<td>'+fmt(n.orders)+'</td>'+cell('b1')+cell('b2')+cell('b3')+
     '<td>'+money(n.amt)+'</td>'+
     '<td>'+money1(n.orders ? n.amt/n.orders : 0)+'</td>'+
@@ -1165,6 +1196,9 @@ function cnyTreeRow(lv, key, scope, open, name, sub, n, isLeaf, attrName){
 }
 
 function fillCnyTree(){
+  buildYardMv();
+  var ymvTotal = Object.keys(YMVT || {}).reduce(function(s2, k){ return s2 + YMVT[k]; }, 0);
+
   var o = LAST; if(!o) return;
   if(!o.tree) o.tree = treeAgg();
   var t = o.tree;
@@ -1214,13 +1248,14 @@ function fillCnyTree(){
     });
   });
 
-  var H = ['区域 / 堆场 / Provider','估价命中','维修单数','$0–70','$70–140','$140 以上',
+  var H = ['区域 / 堆场 / Provider','进场箱量','维修/进场%','估价命中','维修单数','$0–70','$70–140','$140 以上',
            '金额(USD)','平均单价(USD)','平均维修(天)'];
   var h = '<table><thead><tr>'+H.map(function(x,i){
     return '<th style="text-align:'+(i===0?'left':'right')+'">'+x+'</th>';
   }).join('')+'</tr></thead><tbody>';
-  h += body || '<tr><td colspan="9" class="empty">没有数据</td></tr>';
+  h += body || '<tr><td colspan="11" class="empty">没有数据</td></tr>';
   h += '</tbody><tfoot><tr><td>合计（'+nCC+' 国家 / '+nCT+' 城市 / '+nSP+' Provider / '+nTP+' 箱型）</td>'+
+    '<td>'+fmt(ymvTotal)+'</td><td>'+(ymvTotal?f1(o.orders/ymvTotal*100)+'%':'—')+'</td>'+
     '<td>'+(MVTOTALM?fmt(MVTOTALM):'0')+'</td>'+
     '<td>'+fmt(o.orders)+'</td>'+
     '<td>'+fmt(o.costB3.b1)+'<span class="pIn">'+f1(pct(o.costB3.b1, o.orders||1))+'%</span></td>'+
