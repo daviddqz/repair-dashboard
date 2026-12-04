@@ -1344,8 +1344,8 @@ function fillMvn(){
     var per = d.sp[spc];
     var ck = m.cc + '|' + m.city;
     var cn = node(ccM, m.cc, ccName(m.cc), m.cc);
-    var tn2 = node(ctM, ck, (m.city === 'ZZZ' ? '未指定城市' : cityName(m.cc, m.city)), ccName(m.cc));
-    var sp2 = node(spM, spc, spc, m.name);
+    var tn2 = node(ctM, ck, (m.city === 'ZZZ' ? '未指定城市' : (m.cc + m.city)), (m.city === 'ZZZ' ? ccName(m.cc) : cityName(m.cc, m.city)));
+    var sp2 = node(spM, spc, spc, (m.name || spc).slice(0, 42));
     months.forEach(function(ym){
       var rec = per[ym]; if(!rec) return;
       var tn = rec[0] || [], id = rec[1] || [];
@@ -1394,7 +1394,7 @@ function fillMvn(){
     var vals = months.map(function(ym){ return n.months[ym] || 0; });
     var mx = Math.max.apply(null, vals.concat([1]));
     var r = '<tr class="mxrow lv' + lvl + '"><td style="padding-left:' + (6 + lvl * 16) + 'px" title="' + esc(n.label) + '">' +
-            icon + esc(n.label) + (n.sub && lvl < 2 ? ' <span class="ccTag">' + esc(n.sub) + '</span>' : '') + '</td>';
+            icon + esc(n.label) + (n.sub && lvl <= 2 ? ' <span class="ccTag">' + esc(n.sub) + '</span>' : '') + '</td>';
     months.forEach(function(ym, i){
       var v = vals[i];
       var st = v ? 'background:rgba(31,110,180,' + (0.06 + (v / mx) * 0.38).toFixed(3) + ')' : '';

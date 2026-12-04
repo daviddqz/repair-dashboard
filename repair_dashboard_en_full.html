@@ -305,20 +305,86 @@ var CC_NAME = {CN:'China',TW:'Taiwan',HK:'Hong Kong',TH:'Thailand',VN:'Vietnam',
   CM:'Cameroon',AO:'Angola',MZ:'Mozambique',MU:'Mauritius',IL:'Israel',LB:'Lebanon',JO:'Jordan',
   SD:'Sudan',YE:'Yemen',DJ:'Djibouti'};
 
-var CITY_NAME = {SHA:'HA',NGB:'GB',NAS:'AS',SHK:'HK',TAO:'AO',XMN:'MN',DLC:'LC',
-  DAL:'AL',HUA:'UA',ZPU:'PU',HMN:'MN',XGG:'GG',GGZ:'GZ',QZH:'ZH',SWA:'WA',
-  HKG:'KG',KEL:'EL',KHH:'HH',TXG:'XG',TYN:'YN',NTC:'TC',TPE:'PE',
-  LCH:'CH',BKK:'KK',BKS:'KS',LKB:'KB',SCS:'CS',
-  PKG:'KG',PEN:'EN',PGU:'GU',SIN:'IN',PNH:'NH',
-  HPH:'PH',SGN:'GN',VUT:'UT',
-  JKT:'KT',BLW:'LW',SRG:'RG',SUB:'UB',
-  MUN:'UN',NSA:'SA',HAR:'AR',CCU:'CU',MAA:'AA',COK:'OK',
-  DER:'ER',SON:'ON',KDL:'DL',LUD:'UD',PAT:'AT',KHO:'HO',
-  PUS:'US',INC:'NC',KAN:'AN',UKB:'KB',NGO:'GO',YOK:'OK',TYO:'YO',OSA:'SA',
-  MER:'ER',IST:'ST',ALI:'LI',
-  JED:'ED',DMM:'MM',RUH:'UH',JEA:'EA',QIW:'IW',KLF:'LF',SCT:'CT',
-  KHI:'HI',SOK:'OK',ALY:'LY',PZU:'ZU',ADE:'DE',MBA:'BA',JIB:'IB',
-  ALG:'LG',SOH:'OH',AQJ:'QJ'};
+var CITY_NAME = {
+  SHA:'Shanghai',
+  NGB:'Ningbo',
+  NAS:'Nansha',
+  SHK:'Shekou',
+  TAO:'Qingdao',
+  XMN:'Xiamen',
+  DLC:'Dalian',
+  DAL:'Dalian',
+  HUA:'Huangpu',
+  ZPU:'Zhapu',
+  HMN:'Humen',
+  XGG:'Xingang',
+  GGZ:'Guangzhou',
+  QZH:'Qinzhou',
+  SWA:'Shantou',
+  HKG:'Hong Kong',
+  KEL:'Keelung',
+  KHH:'Kaohsiung',
+  TXG:'Taichung',
+  TYN:'Taoyuan',
+  NTC:'Taipei Port',
+  TPE:'Taipei',
+  LCH:'Laem Chabang',
+  BKK:'Bangkok',
+  BKS:'Bangkok',
+  LKB:'Laem Chabang',
+  SCS:'Songkhla',
+  PKG:'Port Klang',
+  PEN:'Penang',
+  PGU:'Pasir Gudang',
+  SIN:'Singapore',
+  PNH:'Phnom Penh',
+  HPH:'Haiphong',
+  SGN:'Ho Chi Minh',
+  VUT:'Vung Tau',
+  JKT:'Jakarta',
+  BLW:'Belawan',
+  SRG:'Semarang',
+  SUB:'Surabaya',
+  MUN:'Mundra',
+  NSA:'Nhava Sheva',
+  HAR:'Hazira',
+  CCU:'Kolkata',
+  MAA:'Chennai',
+  COK:'Cochin',
+  DER:'Dadri',
+  SON:'Sonipat',
+  KDL:'Kandla',
+  LUD:'Ludhiana',
+  PAT:'Patli',
+  KHO:'Ahmedabad',
+  PUS:'Busan',
+  INC:'Incheon',
+  KAN:'Gwangyang',
+  UKB:'Kobe',
+  NGO:'Nagoya',
+  YOK:'Yokohama',
+  TYO:'Tokyo',
+  OSA:'Osaka',
+  MER:'Mersin',
+  IST:'Istanbul',
+  ALI:'Aliaga',
+  JED:'Jeddah',
+  DMM:'Dammam',
+  RUH:'Riyadh',
+  JEA:'Jebel Ali',
+  QIW:'Qingdao West',
+  KLF:'King Fahd',
+  SCT:'Socotra',
+  KHI:'Karachi',
+  SOK:'Sohar',
+  ALY:'Alexandria',
+  PZU:'Port Said',
+  ADE:'Aden',
+  MBA:'Mombasa',
+  JIB:'Djibouti',
+  ALG:'Algiers',
+  SOH:'Sohar',
+  AQJ:'Aqaba'};
 
 function ccName(cc){ return CC_NAME[cc] || cc; }
 function cityName(cc, city){
@@ -1343,8 +1409,8 @@ function fillMvn(){
     var per = d.sp[spc];
     var ck = m.cc + '|' + m.city;
     var cn = node(ccM, m.cc, ccName(m.cc), m.cc);
-    var tn2 = node(ctM, ck, (m.city === 'ZZZ' ? 'Unassigned city' : cityName(m.cc, m.city)), ccName(m.cc));
-    var sp2 = node(spM, spc, spc, m.name);
+    var tn2 = node(ctM, ck, (m.city === 'ZZZ' ? 'Unassigned city' : (m.cc + m.city)), (m.city === 'ZZZ' ? ccName(m.cc) : cityName(m.cc, m.city)));
+    var sp2 = node(spM, spc, spc, (m.name || spc).slice(0, 42));
     months.forEach(function(ym){
       var rec = per[ym]; if(!rec) return;
       var tn = rec[0] || [], id = rec[1] || [];
@@ -1393,7 +1459,7 @@ function fillMvn(){
     var vals = months.map(function(ym){ return n.months[ym] || 0; });
     var mx = Math.max.apply(null, vals.concat([1]));
     var r = '<tr class="mxrow lv' + lvl + '"><td style="padding-left:' + (6 + lvl * 16) + 'px" title="' + esc(n.label) + '">' +
-            icon + esc(n.label) + (n.sub && lvl < 2 ? ' <span class="ccTag">' + esc(n.sub) + '</span>' : '') + '</td>';
+            icon + esc(n.label) + (n.sub && lvl <= 2 ? ' <span class="ccTag">' + esc(n.sub) + '</span>' : '') + '</td>';
     months.forEach(function(ym, i){
       var v = vals[i];
       var st = v ? 'background:rgba(31,110,180,' + (0.06 + (v / mx) * 0.38).toFixed(3) + ')' : '';
