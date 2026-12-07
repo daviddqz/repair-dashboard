@@ -408,7 +408,7 @@ function moneyC(n){
 function moneyC1(n){ return (n==null||isNaN(n))?'—':'¥'+Number(n).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1}); }
 function esc(s){ return (''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-var ST = { ymvExp: new Set(), type:'all', box:'all', from:0, to:0, yardFilter:'all', yardQuery:'', undQuery:'', highQuery:'',
+var ST = { ymvExp: new Set(), undMode:'turn', type:'all', box:'all', from:0, to:0, yardFilter:'all', yardQuery:'', undQuery:'', highQuery:'',
            anomQuery:'', acls:'all', yardSort:{k:'overdue',d:-1}, exp:new Set(),
            mxDim:'city', mxMetric:'orders', geoMode:'sp', mvMode:'ALL', mexp:new Set() };
 var LAST = null, SHELL = false;
@@ -417,6 +417,7 @@ var LAST = null, SHELL = false;
 function compute(){
   var from=ST.from, to=ST.to, tf=ST.type, bx=ST.box;
   var o = { orders:0, eqSet:new Set(), done:0, open:0, overdue:0, abnormal:0,
+    joOverdue:0,
     turnB:{'0-7':0,'7-14':0,'14-21':0,'21+':0,'<0':0},
     cycB:{'0-7':0,'7-14':0,'14-21':0,'21+':0,'<0':0},
     costB:{'neg':0,'a':0,'b':0,'c':0,'d':0,'e':0},
@@ -439,6 +440,7 @@ function compute(){
     if(done) o.done++; else o.open++;
     if(!valid) o.abnormal++;
     if(!done && turn > 7) o.overdue++;
+    if(!done && cyc > 7) o.joOverdue++;
 
     o.amtTotal += amt;
     if(done) o.amtDone += amt; else o.amtOpen += amt;
@@ -483,10 +485,10 @@ function compute(){
     if(done){ y.done++; y.turn.push(turn); y.cyc.push(cyc); } else { y.open++; if(turn>7) y.overdue++; }
     if(valid){ y.tb[bucket(turn)]++; y.cb[bucket(cyc)]++; }
 
-    if(!done && turn > 7){
+    if(!done && (turn > 7 || cyc > 7)){
       o.undue.push({eq:eq, ts:TS[r[4]], ofc:OFC[r[3]], spc:g.spc, spn:g.spn, yc:g.yc, yn:g.yn,
         jod:dayToStr(jod), gid:dayToStr(gid), turn:turn, cyc:cyc, tier:bucket(turn), amt:amt,
-        type:r[0]? 'Estimate':'Simple', cc:geoOf(g.yc,g.spc,g.ct).cc, ct:geoOf(g.yc,g.spc,g.ct).city, mism:geoOf(g.yc,g.spc,g.ct).mism});
+        jo:(cyc > 7), type:r[0]? 'Estimate':'Simple', cc:geoOf(g.yc,g.spc,g.ct).cc, ct:geoOf(g.yc,g.spc,g.ct).city, mism:geoOf(g.yc,g.spc,g.ct).mism});
     }
 
     var key = dayToStr(jod).slice(0,7);
@@ -697,8 +699,11 @@ function buildShell(){
       '<span class="pill" data-f="hi">仅看超期 &gt; 50 箱</span>'+
       '<span style="margin-left:auto;color:#6B7787;font-size:11.5px" id="yardCnt"></span></div>'+
       '<div class="tbl-wrap" id="yardBox"></div></div>'+
-    '<div class="card"><h2>超期未完成清单（&gt; 7 天）</h2><div class="desc">未完成且已等待超过 7 天的箱子，按已等待天数降序，可用于逐箱跟进</div>'+
-      '<div class="toolbar"><input type="search" id="q2" placeholder="搜索箱号 / Yard / Provider / Office…">'+
+    '<div class="card"><h2>超期未完成清单（&gt; 7 天）</h2><div class="desc">可选口径：<b>进场 &gt;7 天</b>（箱子进场后一直没修完）或 <b>JO 发出 &gt;7 天</b>（工单发给服务商后一直没修完），按等待天数降序，可用于逐箱跟进</div>'+
+      '<div class="toolbar">'+
+      '<span class="pill'+(ST.undMode!=='jo'?' on':'')+'" data-und="turn">进场 &gt;7 天</span>'+
+      '<span class="pill'+(ST.undMode==='jo'?' on':'')+'" data-und="jo" style="margin-left:5px">JO 发出 &gt;7 天</span>'+
+      '<input type="search" id="q2" placeholder="搜索箱号 / Yard / Provider / Office…">'+
       '<span style="color:#6B7787;font-size:11.5px" id="undCnt"></span>'+
       '<button class="btnx" id="btnUndCsv" style="padding:6px 12px;font-size:12px;margin-left:auto">导出超期清单</button></div>'+
       '<div class="tbl-wrap" id="undBox" style="max-height:440px"></div></div>'+
@@ -726,6 +731,8 @@ function buildShell(){
   if(mvBox) mvBox.onclick = function(e){
     var tw = e.target.closest ? e.target.closest('.mxtw') : null;
     if(tw){ var k = tw.dataset.me; ST.mexp.has(k) ? ST.mexp.delete(k) : ST.mexp.add(k); fillMvn(); }
+    var uw = e.target.closest('[data-und]');
+    if(uw){ ST.undMode = uw.dataset.und; fillUnd(); return; }
     var yw = e.target.closest('[data-ymv]');
     if(yw){ var k2 = yw.dataset.ymv; ST.ymvExp.has(k2) ? ST.ymvExp.delete(k2) : ST.ymvExp.add(k2); fillYardMv(); }
   };
@@ -766,6 +773,7 @@ function buildShell(){
     else if(k==='done') drill('已完成的维修单', 'Repair Date 已回填的单', function(r,d){ return d.done; });
     else if(k==='open') drill('未完成的维修单', 'Repair Date 为空的单', function(r,d){ return !d.done; });
     else if(k==='overdue') drill('超期未完成（>7 天）', '未完成且已等待超过 7 天', function(r,d){ return !d.done && d.turn > 7; });
+    else if(k==='joover') drill('超期（JO 发出 >7 天）', 'JO 已发出超过 7 天仍未完成', function(r,d){ return !d.done && d.cyc > 7; });
     else if(k==='turn') drill('周转时间明细', '已完成单，按 J/O Date 倒序', function(r,d){ return d.done; });
     else if(k==='cost') drill('成本明细', '当前区间与类型下的全部记录', null);
   };
@@ -967,6 +975,7 @@ function fillKpi(o){
     {d:'done', lab:'已完成', val:fmt(o.done), hint:'完成率 '+f1(pct(o.done,o.orders))+'%', cls:'good'},
     {d:'open', lab:'未完成', val:fmt(o.open), hint:'Repair Date 为空', cls:''},
     {d:'overdue', lab:'超期未完成（>7天）', val:fmt(o.overdue), hint:'占未完成 '+f1(pct(o.overdue,o.open))+'%', cls:'warn'},
+    {d:'joover', lab:'超期·JO 发出 >7天', val:fmt(o.joOverdue), hint:'占未完成 '+f1(pct(o.joOverdue,o.open))+'%', cls:'warn'},
     {d:'turn', lab:'周转中位数', val:f1(o.turnMed)+' 天', hint:'P90 '+f1(o.turnP90)+' 天 · 异常 '+fmt(o.abnormal), cls:''},
     {d:'turn', lab:'平均维修天数', val:f1(o.turnAvg)+' 天', hint:'中位 '+f1(o.turnMed)+' 天 · P90 '+f1(o.turnP90)+' 天', cls:''},
     {d:'cost', lab:'维修总成本', val:money(o.amtTotal), hint:'单箱 '+money1(o.amtPerEq)+' · 未完成预估 '+money(o.amtOpen), cls:'cost'},
@@ -1870,7 +1879,13 @@ function fillYardMv(){
 function fillUnd(){
   var o = LAST; if(!o) return;
   var q = ST.undQuery.toLowerCase();
+  var mode = ST.undMode || 'turn';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-und]'), function(p){
+    p.classList.toggle('on', (p.dataset.und === 'jo') === (mode === 'jo'));
+    p.onclick = function(){ ST.undMode = p.dataset.und; fillUnd(); };
+  });
   var rows = o.undue.filter(function(r){
+    if(mode === 'jo' ? !(r.cyc > 7) : !(r.turn > 7)) return false;
     return !q || (r.eq+' '+r.yc+' '+r.yn+' '+r.spn+' '+r.ofc+' '+r.tier+' '+r.type).toLowerCase().indexOf(q)>=0;
   });
   if(!rows.length){
