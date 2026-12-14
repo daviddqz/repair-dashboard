@@ -90,6 +90,10 @@ input[type=date]:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(46,78
 .hbar .tr span{display:block;height:100%;border-radius:3px}
 .hbar .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .hbar .pc{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.hbar.h5{grid-template-columns:118px 1fr 40px 46px 48px;gap:7px}
+.hbar.hd{color:#8A93A3;font-size:10.5px;font-weight:600;letter-spacing:.02em;border-bottom:1px solid #EDF1F7;padding-bottom:5px;margin-bottom:3px}
+.hbar .v2{text-align:right;font-weight:600;color:#1F6EB4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hbar .v2 em{font-style:normal;font-size:9.5px;color:#8A93A3;font-weight:400;margin-left:3px}
 
 .mini{width:100%;font-size:11.5px;border-collapse:collapse}
 .mini th{background:#EEF2F9;color:#243F6B;font-weight:600;padding:6px 7px;text-align:right;
@@ -542,13 +546,13 @@ function compute(){
     }
 
     var y = o.yards.get(gi);
-    if(!y){ y = {gi:gi, orders:0, eqs:new Set(), done:0, open:0, overdue:0, turn:[], cyc:[], amt:0,
+    if(!y){ y = {gi:gi, orders:0, eqs:new Set(), done:0, open:0, overdue:0, jo:0, turn:[], cyc:[], amt:0,
                  tb:{'0-7':0,'7-14':0,'14-21':0,'21+':0,'<0':0}, cb:{'0-7':0,'7-14':0,'14-21':0,'21+':0,'<0':0},
                  b3:{b1:0,b2:0,b3:0}, amt3:{b1:0,b2:0,b3:0}};
            o.yards.set(gi, y); }
     y.b3[bd]++; y.amt3[bd] += amt;
     y.orders++; y.eqs.add(eq); y.amt += amt;
-    if(done){ y.done++; y.turn.push(turn); y.cyc.push(cyc); } else { y.open++; if(turn>7) y.overdue++; }
+    if(done){ y.done++; y.turn.push(turn); y.cyc.push(cyc); } else { y.open++; if(turn>7) y.overdue++; if(cyc>7) y.jo++; }
     if(valid){ y.tb[bucket(turn)]++; y.cb[bucket(cyc)]++; }
 
     if(!done && (turn > 7 || cyc > 7)){
@@ -706,7 +710,7 @@ function yardRows(o){
   o.yards.forEach(function(y){
     var g = GROUPS[y.gi];
     arr.push({gi:y.gi, spc:g.spc, spn:g.spn, yc:g.yc, yn:g.yn, ct:gCity(g), orders:y.orders, eqs:y.eqs.size,
-      done:y.done, open:y.open, overdue:y.overdue, tmed:median(y.turn), tp90:quantile(y.turn,.9),
+      done:y.done, open:y.open, overdue:y.overdue, jo:y.jo, tmed:median(y.turn), tp90:quantile(y.turn,.9),
       cmed:median(y.cyc), b07:y.tb['0-7'], b714:y.tb['7-14'], b1421:y.tb['14-21'], b21:y.tb['21+'],
       bneg:y.cb['<0'], amt:y.amt, amtAvg: y.orders? y.amt/y.orders : 0,
       b1:y.b3.b1, b2:y.b3.b2, b3:y.b3.b3});
@@ -1107,17 +1111,21 @@ function fillTop(o){
   rows = rows.slice(0,20);
   document.getElementById('topTitle').textContent = byOver? 'Top 20 yards by overdue boxes' : 'Top 20 yards by repair volume';
   document.getElementById('topDesc').textContent = byOver
-    ? 'Open boxes (blank Repair Date) waiting > 7 days, sorted by count'
+    ? 'Open boxes (blank Repair Date) waiting > 7 days, sorted by count · blue = open since JO created > 7 days ago'
     : 'No overdue boxes in this range — sorted by repair volume instead';
   if(!rows.length){ document.getElementById('topBox').innerHTML='<div class="empty">No data in this range</div>'; return; }
   var key = byOver? 'overdue':'orders', max = rows[0][key]||1;
   var grad = byOver? 'linear-gradient(90deg,#E0564F,#B92E28)' : 'linear-gradient(90deg,#4C74B8,#2E4E86)';
   LAST._topMode = byOver ? 'over' : 'all';
-  document.getElementById('topBox').innerHTML = rows.map(function(r){
+  var head = '<div class="hbar h5 hd"><div>Yard / Provider</div><div></div>'+
+    '<div>'+(byOver?'Overdue':'Orders')+'</div><div>'+(byOver?'% open':'Done')+'</div>'+
+    '<div title="Open boxes whose JO was created more than 7 days ago">JO &gt;7d</div></div>';
+  document.getElementById('topBox').innerHTML = head + rows.map(function(r){
     var right = byOver? f1(pct(r.overdue,r.open))+'%' : fmt(r.done)+'/'+fmt(r.orders);
-    return '<div class="hbar" data-gi="'+r.gi+'" title="Click for yard detail"><div class="nm" title="'+esc(r.yn)+'">'+r.yc+' <small>'+esc(r.spc)+'</small></div>'+
+    return '<div class="hbar h5" data-gi="'+r.gi+'" title="Click for yard detail"><div class="nm" title="'+esc(r.yn)+'">'+r.yc+' <small>'+esc(r.spc)+'</small></div>'+
       '<div class="tr"><span style="width:'+(r[key]/max*100)+'%;background:'+grad+'"></span></div>'+
-      '<div class="v">'+fmt(r[key])+'</div><div class="pc">'+right+'</div></div>';
+      '<div class="v">'+fmt(r[key])+'</div><div class="pc">'+right+'</div>'+
+      '<div class="v2" title="Open boxes whose JO was created more than 7 days ago">'+fmt(r.jo)+'<em>JO</em></div></div>';
   }).join('');
 }
 
