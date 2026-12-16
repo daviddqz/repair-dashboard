@@ -672,7 +672,8 @@ function buildShell(){
       '<div class="desc">按单张维修单金额分 <b>$0–70 / $70–140 / $140 以上</b>三档（等值于原 500 / 1,000 元，1 USD ≈ 7.10 CNY），用于成本量级考核；系统金额本身即 USD。<b>估价命中</b> = 按 <b>Created Date</b> 抓取的 EST 估价提交单中，箱号在同月、同国家的进场空箱里出现过的数量。<b>进场量与维修比例已移到下方「进场空箱 · 按堆场所在城市」表</b>——进场量按堆场实际收到的 TN-MT/ID-MT 计，不做跨区合并</div>'+
       '<div id="cnyBands"></div>'+
       '<div style="margin-top:14px;font-size:12px;color:#4a5668;font-weight:600">分区分布（国家 → 城市 → Provider，点数字看明细，点行展开）</div>'+
-      '<div class="tbl-wrap" id="cnyYardBox" style="max-height:460px;margin-top:6px"></div></div>'+
+      '<div class="tbl-wrap" id="cnyYardBox" style="max-height:460px;margin-top:6px"></div>'+
+      '<div id="cnyHint" style="display:none;margin-top:8px;background:#FFF6E6;border:1px solid #F0D19A;border-radius:5px;padding:8px 11px;font-size:12px;color:#7A5200;line-height:1.55"></div></div>'+
     '<div class="card"><h2>月度横向对比（地域 × 月份）</h2>'+
       '<div class="desc">行 = 地域，列 = 月份，色越深数值越高（同一行内比较）；单均成本为 <b>USD</b>。'+
       '维度选「国家」时点 + 可展开到城市、再展开到<b>服务商</b>；选「城市」时点 + 展开该城市下的服务商。'+
@@ -1297,6 +1298,13 @@ function fillCnyTree(){
     '<td>'+fmt(o.costB3.b3)+'<span class="pIn">'+f1(pct(o.costB3.b3, o.orders||1))+'%</span></td>'+
     '<td>'+money(o.amtTotal)+'</td><td>'+money1(o.amtAvg)+'</td><td>'+f1(o.turnAvg)+'</td></tr></tfoot></table>';
   document.getElementById('cnyYardBox').innerHTML = h;
+  var _span = (ST.to - ST.from + 1), _hint = document.getElementById('cnyHint');
+  if(_hint){
+    if(_span < 92){
+      _hint.style.display = '';
+      _hint.innerHTML = '⚠ 当前区间只有 ' + _span + ' 天：<b>维修/进场%</b>、<b>估价/进场%</b> 的分母是这 ' + _span + ' 天里进场的箱量，分子却是 J/O 日期落在本区间的维修单（多数是更早进场的箱子），所以会出现「进场 0、维修上百」和比例上千 % —— <b>这是口径所致，不是数据错误</b>。看比例请把区间拉到 3 个月以上（建议整年）；短区间只看绝对量。';
+    } else { _hint.style.display = 'none'; }
+  }
 }
 
 /* ---- 月度横向对比（地域 × 月份） ---- */
