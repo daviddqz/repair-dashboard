@@ -2008,7 +2008,7 @@ function exportUndCsv(){
   var lines = [head.join(',')];
   o._undRows.forEach(function(r){
     lines.push([r.eq, r.ts, r.type, r.ofc, r.spc, r.spn, r.yc, r.yn,
-      r.jod, r.gid, r.turn, r.cyc, r.tier, r.amt, estDate(r), estWait(r)].map(csvCell).join(','));
+      r.jod, r.gid, r.turn, r.cyc, csvBucket(r.tier), estDate(r), estWait(r), r.amt].map(csvCell).join(','));
   });
   var blob = new Blob(['\ufeff'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
   var a = document.createElement('a');
@@ -2220,6 +2220,11 @@ function csvCell(s){
   s = ('' + s);
   return /[",\r\n]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s;
 }
+/* Suffix bucket labels in CSV so Excel does not turn "7-14" into a July 14 date */
+function csvBucket(b){
+  if(!b) return b;
+  return (b==='0-7'||b==='7-14'||b==='14-21'||b==='21+')? b+' d' : b;
+}
 function exportCsv(){
   var o = LAST; if(!o) return;
   var head = ['箱号','箱型','类型','Office','SP Code','SP Name','Yard Code','Yard Name',
@@ -2233,7 +2238,7 @@ function exportCsv(){
     var valid = !(r[7] && (r[7]>BASE || r[7]<MIN2020));
     lines.push([r[1], TS[r[4]], r[0]?'Estimate':'Simple', OFC[r[3]], g.spc, g.spn, g.yc, g.yn,
       dayToStr(r[5]), dayToStr(r[6]), done? dayToStr(r[7]):'', done?'Yes':'No',
-      turn, cyc, valid? bucket(turn):'Invalid', valid? bucket(cyc):'Invalid', r[8]].map(csvCell).join(','));
+      turn, cyc, valid? csvBucket(bucket(turn)):'Invalid', valid? csvBucket(bucket(cyc)):'Invalid', r[8]].map(csvCell).join(','));
   }
   var blob = new Blob(['\ufeff'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
   var a = document.createElement('a');
