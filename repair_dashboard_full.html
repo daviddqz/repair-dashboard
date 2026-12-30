@@ -780,6 +780,7 @@ function buildShell(){
     else if(k==='overdue') drill('超期未完成（>7 天）', '未完成且已等待超过 7 天', function(r,d){ return !d.done && d.turn > 7; });
     else if(k==='joover') drill('超期（JO 发出 >7 天）', 'JO 已发出超过 7 天仍未完成', function(r,d){ return !d.done && d.cyc > 7; });
     else if(k==='turn') drill('周转时间明细', '已完成单，按 J/O Date 倒序', function(r,d){ return d.done; });
+    else if(k==='cyc') drill('JO→完工周转明细', '已完成单：J/O Date → Repair Date', function(r,d){ return d.done; });
     else if(k==='cost') drill('成本明细', '当前区间与类型下的全部记录', null);
   };
 
@@ -983,6 +984,7 @@ function fillKpi(o){
     {d:'joover', lab:'超期·JO 发出 >7天', val:fmt(o.joOverdue), hint:'占未完成 '+f1(pct(o.joOverdue,o.open))+'%', cls:'warn'},
     {d:'turn', lab:'周转中位数', val:f1(o.turnMed)+' 天', hint:'P90 '+f1(o.turnP90)+' 天 · 异常 '+fmt(o.abnormal), cls:''},
     {d:'turn', lab:'平均维修天数', val:f1(o.turnAvg)+' 天', hint:'中位 '+f1(o.turnMed)+' 天 · P90 '+f1(o.turnP90)+' 天', cls:''},
+    {d:'cyc', lab:'平均周转（JO→完工）', val:f1(o.cycAvg)+' 天', hint:'中位 '+f1(o.cycMed)+' 天 · P90 '+f1(o.cycP90)+' 天', cls:''},
     {d:'cost', lab:'维修总成本', val:money(o.amtTotal), hint:'单箱 '+money1(o.amtPerEq)+' · 未完成预估 '+money(o.amtOpen), cls:'cost'},
     {d:'cost', lab:'单均成本', val:money1(o.amtAvg), hint:'中位 '+money1(o.costMed)+' · P90 '+money1(o.costP90), cls:'cost'}
   ];
