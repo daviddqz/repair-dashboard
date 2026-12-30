@@ -500,7 +500,8 @@ function compute(){
     costB3:{b1:0,b2:0,b3:0}, amt3:{b1:0,b2:0,b3:0},
     amtTotal:0, amtDone:0, amtOpen:0, costArr:[], highCost:[], anomalies:[], acls:{},
     mmTotal:0, mmMap:new Map(),
-    typeCnt:[0,0], turnArr:[], cycArr:[], estRepArr:[], gtEstArr:[], yards:new Map(), undue:[], monthly:new Map(), rows:[] };
+    typeCnt:[0,0], turnArr:[], cycArr:[], estRepArr:[], gtEstArr:[], kTurnArr:[], kCycArr:[], kEstRepArr:[], kGtEstArr:[],
+    yards:new Map(), undue:[], monthly:new Map(), rows:[] };
   for(var i=0;i<ROWS.length;i++){
     var r = ROWS[i], jod = r[5];
     if(jod < from || jod > to) continue;
@@ -556,6 +557,12 @@ function compute(){
         if(_ed != null) o.estRepArr.push(rpd - _ed);
         /* Gate In → Estimate submitted: estimate date − Gate In Date */
         if(_ed != null) o.gtEstArr.push(_ed - gid);
+        /* KPI card basis: exclude orders whose Gate In → estimate exceeds 100 days (cards only) */
+        var _badGE = (_ed != null) && (_ed - gid > 100);
+        if(!_badGE){
+          o.kTurnArr.push(turn); o.kCycArr.push(cyc);
+          if(_ed != null){ o.kEstRepArr.push(rpd - _ed); o.kGtEstArr.push(_ed - gid); }
+        }
       }
     }
 
@@ -599,6 +606,11 @@ function compute(){
   o.cycMed = median(o.cycArr); o.cycP90 = quantile(o.cycArr,.9); o.cycAvg = mean(o.cycArr);
   o.estRepMed = median(o.estRepArr); o.estRepP90 = quantile(o.estRepArr,.9); o.estRepAvg = mean(o.estRepArr);
   o.gtEstMed = median(o.gtEstArr); o.gtEstP90 = quantile(o.gtEstArr,.9); o.gtEstAvg = mean(o.gtEstArr);
+  /* KPI card basis: excluding Gate In→estimate >100 days (other tables/distributions keep the raw values above) */
+  o.kTurnMed = median(o.kTurnArr); o.kTurnP90 = quantile(o.kTurnArr,.9); o.kTurnAvg = mean(o.kTurnArr);
+  o.kCycMed = median(o.kCycArr); o.kCycP90 = quantile(o.kCycArr,.9); o.kCycAvg = mean(o.kCycArr);
+  o.kEstRepMed = median(o.kEstRepArr); o.kEstRepP90 = quantile(o.kEstRepArr,.9); o.kEstRepAvg = mean(o.kEstRepArr);
+  o.kGtEstMed = median(o.kGtEstArr); o.kGtEstP90 = quantile(o.kGtEstArr,.9); o.kGtEstAvg = mean(o.kGtEstArr);
   o.costMed = median(o.costArr); o.costP90 = quantile(o.costArr,.9);
   o.amtAvg = o.orders ? o.amtTotal / o.orders : 0;
   o.amtPerEq = o.eqs ? o.amtTotal / o.eqs : 0;
@@ -1069,11 +1081,11 @@ function fillKpi(o){
     {d:'open', lab:'Open', val:fmt(o.open), hint:'Repair Date is blank', cls:''},
     {d:'overdue', lab:'Overdue open (>7d)', val:fmt(o.overdue), hint:'of open '+f1(pct(o.overdue,o.open))+'%', cls:'warn'},
     {d:'joover', lab:'Overdue since JO sent (>7d)', val:fmt(o.joOverdue), hint:'of open '+f1(pct(o.joOverdue,o.open))+'%', cls:'warn'},
-    {d:'turn', lab:'Median turnaround', val:f1(o.turnMed)+' d', hint:'P90 '+f1(o.turnP90)+' d · anomalies '+fmt(o.abnormal), cls:''},
-    {d:'turn', lab:'Average turnaround', val:f1(o.turnAvg)+' d', hint:'Median '+f1(o.turnMed)+' d · P90 '+f1(o.turnP90)+' d', cls:''},
-    {d:'cyc', lab:'Avg turnaround (JO → repair)', val:f1(o.cycAvg)+' d', hint:'Median '+f1(o.cycMed)+' d · P90 '+f1(o.cycP90)+' d', cls:''},
-    {d:'gtest', lab:'Avg turnaround (Gate In → estimate)', val:f1(o.gtEstAvg)+' d', hint:'Median '+f1(o.gtEstMed)+' d · P90 '+f1(o.gtEstP90)+' d', cls:''},
-    {d:'estrep', lab:'Avg turnaround (Estimate → repair)', val:f1(o.estRepAvg)+' d', hint:'Median '+f1(o.estRepMed)+' d · P90 '+f1(o.estRepP90)+' d', cls:''},
+    {d:'turn', lab:'Median turnaround', val:f1(o.kTurnMed)+' d', hint:'P90 '+f1(o.kTurnP90)+' d · anomalies '+fmt(o.abnormal), cls:''},
+    {d:'turn', lab:'Average turnaround', val:f1(o.kTurnAvg)+' d', hint:'Median '+f1(o.kTurnMed)+' d · P90 '+f1(o.kTurnP90)+' d', cls:''},
+    {d:'cyc', lab:'Avg turnaround (JO → repair)', val:f1(o.kCycAvg)+' d', hint:'Median '+f1(o.kCycMed)+' d · P90 '+f1(o.kCycP90)+' d', cls:''},
+    {d:'gtest', lab:'Avg turnaround (Gate In → estimate)', val:f1(o.kGtEstAvg)+' d', hint:'Median '+f1(o.kGtEstMed)+' d · P90 '+f1(o.kGtEstP90)+' d', cls:''},
+    {d:'estrep', lab:'Avg turnaround (Estimate → repair)', val:f1(o.kEstRepAvg)+' d', hint:'Median '+f1(o.kEstRepMed)+' d · P90 '+f1(o.kEstRepP90)+' d', cls:''},
     {d:'cost', lab:'Repair cost', val:money(o.amtTotal), hint:'Per box '+money1(o.amtPerEq)+' · open est. '+money(o.amtOpen), cls:'cost'},
     {d:'cost', lab:'Avg cost/order', val:money1(o.amtAvg), hint:'Median '+money1(o.costMed)+' · P90 '+money1(o.costP90), cls:'cost'}
   ];
@@ -2227,7 +2239,8 @@ function fillNotes(){
     '<b>9. Regional attribution (important)</b> — <b>country = first two letters of SP Code; city = the yard&#39;s actual city</b> for domestic yards (e.g. CN363942&#39;s CNSWAT02 in Shantou stays in Shantou). Only <b>overseas yards</b> (yard country ≠ SP country) are folded into the SP&#39;s main home port (its busiest city within its own country). Office cannot be used directly: CUTPE covers all Taiwan, SDGTH all Thailand, CUSNZ all South China, which would collapse Taiwan into Keelung. A few SPs repair nothing at home (e.g. a Hong Kong vendor working only in Nansha) and fall back to the country&#39;s main city. The regional table stops at Provider level.<br>'+
     '<b>10. Gate-in empty</b> — from CIN_M1051 (SOC=Exclude, Bound=IN, Location=Yard), collected monthly per facility and rolled up by Handling Vendor (SP Code). Gate-in boxes and repair orders share the same tree so the <b>repairs / gate-in</b> ratio is comparable; note that repairs count orders while gate-in counts moves.<br>'+
     '<b>11. Cross-region work</b> (SP repairing at yards outside its country) in this range: <b>'+fmt((LAST&&LAST.mmTotal)||0)+' orders</b> — see the cross-region card.<br>'+
-    '<b>12. Special container prefixes</b> — tick <b>Exclude special prefixes</b> at the top to leave container numbers starting with <b>BAXU / BXAU / SLVU / VOLU / VOTU</b> out of every card, table, drill-down and export (combines with type / box / date filters). Unticked = original full data.';
+    '<b>12. Special container prefixes</b> — tick <b>Exclude special prefixes</b> at the top to leave container numbers starting with <b>BAXU / BXAU / SLVU / VOLU / VOTU</b> out of every card, table, drill-down and export (combines with type / box / date filters). Unticked = original full data.<br>'+
+    '<b>13. Turnaround KPI basis</b> — the five turnaround cards (Median turnaround, Average turnaround, JO→repair, Gate In→estimate, Estimate→repair) exclude orders whose <b>Gate In → estimate submission exceeds 100 days</b>; distribution charts, tables and drill-down lists are unaffected.';
 }
 
 /* ====================== 主流程 ====================== */

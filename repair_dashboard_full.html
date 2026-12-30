@@ -434,7 +434,8 @@ function compute(){
     costB3:{b1:0,b2:0,b3:0}, amt3:{b1:0,b2:0,b3:0},
     amtTotal:0, amtDone:0, amtOpen:0, costArr:[], highCost:[], anomalies:[], acls:{},
     mmTotal:0, mmMap:new Map(),
-    typeCnt:[0,0], turnArr:[], cycArr:[], estRepArr:[], gtEstArr:[], yards:new Map(), undue:[], monthly:new Map(), rows:[] };
+    typeCnt:[0,0], turnArr:[], cycArr:[], estRepArr:[], gtEstArr:[], kTurnArr:[], kCycArr:[], kEstRepArr:[], kGtEstArr:[],
+    yards:new Map(), undue:[], monthly:new Map(), rows:[] };
   for(var i=0;i<ROWS.length;i++){
     var r = ROWS[i], jod = r[5];
     if(jod < from || jod > to) continue;
@@ -490,6 +491,12 @@ function compute(){
         if(_ed != null) o.estRepArr.push(rpd - _ed);
         /* 进场 → 估价提交：估价提交日 − Gate In Date */
         if(_ed != null) o.gtEstArr.push(_ed - gid);
+        /* KPI 卡片口径：剔除 Gate In → 估价 >100 天的异常单（只影响这几张平均/中位周转卡） */
+        var _badGE = (_ed != null) && (_ed - gid > 100);
+        if(!_badGE){
+          o.kTurnArr.push(turn); o.kCycArr.push(cyc);
+          if(_ed != null){ o.kEstRepArr.push(rpd - _ed); o.kGtEstArr.push(_ed - gid); }
+        }
       }
     }
 
@@ -533,6 +540,11 @@ function compute(){
   o.cycMed = median(o.cycArr); o.cycP90 = quantile(o.cycArr,.9); o.cycAvg = mean(o.cycArr);
   o.estRepMed = median(o.estRepArr); o.estRepP90 = quantile(o.estRepArr,.9); o.estRepAvg = mean(o.estRepArr);
   o.gtEstMed = median(o.gtEstArr); o.gtEstP90 = quantile(o.gtEstArr,.9); o.gtEstAvg = mean(o.gtEstArr);
+  /* KPI 卡片专用口径：剔除 Gate In→估价 >100 天的单后的中位/均值/P90（其余表格/分布仍用上面的原值） */
+  o.kTurnMed = median(o.kTurnArr); o.kTurnP90 = quantile(o.kTurnArr,.9); o.kTurnAvg = mean(o.kTurnArr);
+  o.kCycMed = median(o.kCycArr); o.kCycP90 = quantile(o.kCycArr,.9); o.kCycAvg = mean(o.kCycArr);
+  o.kEstRepMed = median(o.kEstRepArr); o.kEstRepP90 = quantile(o.kEstRepArr,.9); o.kEstRepAvg = mean(o.kEstRepArr);
+  o.kGtEstMed = median(o.kGtEstArr); o.kGtEstP90 = quantile(o.kGtEstArr,.9); o.kGtEstAvg = mean(o.kGtEstArr);
   o.costMed = median(o.costArr); o.costP90 = quantile(o.costArr,.9);
   o.amtAvg = o.orders ? o.amtTotal / o.orders : 0;
   o.amtPerEq = o.eqs ? o.amtTotal / o.eqs : 0;
@@ -1003,11 +1015,11 @@ function fillKpi(o){
     {d:'open', lab:'未完成', val:fmt(o.open), hint:'Repair Date 为空', cls:''},
     {d:'overdue', lab:'超期未完成（>7天）', val:fmt(o.overdue), hint:'占未完成 '+f1(pct(o.overdue,o.open))+'%', cls:'warn'},
     {d:'joover', lab:'超期·JO 发出 >7天', val:fmt(o.joOverdue), hint:'占未完成 '+f1(pct(o.joOverdue,o.open))+'%', cls:'warn'},
-    {d:'turn', lab:'周转中位数', val:f1(o.turnMed)+' 天', hint:'P90 '+f1(o.turnP90)+' 天 · 异常 '+fmt(o.abnormal), cls:''},
-    {d:'turn', lab:'平均维修天数', val:f1(o.turnAvg)+' 天', hint:'中位 '+f1(o.turnMed)+' 天 · P90 '+f1(o.turnP90)+' 天', cls:''},
-    {d:'cyc', lab:'平均周转（JO→完工）', val:f1(o.cycAvg)+' 天', hint:'中位 '+f1(o.cycMed)+' 天 · P90 '+f1(o.cycP90)+' 天', cls:''},
-    {d:'gtest', lab:'平均周转（进场→估价）', val:f1(o.gtEstAvg)+' 天', hint:'中位 '+f1(o.gtEstMed)+' 天 · P90 '+f1(o.gtEstP90)+' 天', cls:''},
-    {d:'estrep', lab:'平均周转（估价→完工）', val:f1(o.estRepAvg)+' 天', hint:'中位 '+f1(o.estRepMed)+' 天 · P90 '+f1(o.estRepP90)+' 天', cls:''},
+    {d:'turn', lab:'周转中位数', val:f1(o.kTurnMed)+' 天', hint:'P90 '+f1(o.kTurnP90)+' 天 · 异常 '+fmt(o.abnormal), cls:''},
+    {d:'turn', lab:'平均维修天数', val:f1(o.kTurnAvg)+' 天', hint:'中位 '+f1(o.kTurnMed)+' 天 · P90 '+f1(o.kTurnP90)+' 天', cls:''},
+    {d:'cyc', lab:'平均周转（JO→完工）', val:f1(o.kCycAvg)+' 天', hint:'中位 '+f1(o.kCycMed)+' 天 · P90 '+f1(o.kCycP90)+' 天', cls:''},
+    {d:'gtest', lab:'平均周转（进场→估价）', val:f1(o.kGtEstAvg)+' 天', hint:'中位 '+f1(o.kGtEstMed)+' 天 · P90 '+f1(o.kGtEstP90)+' 天', cls:''},
+    {d:'estrep', lab:'平均周转（估价→完工）', val:f1(o.kEstRepAvg)+' 天', hint:'中位 '+f1(o.kEstRepMed)+' 天 · P90 '+f1(o.kEstRepP90)+' 天', cls:''},
     {d:'cost', lab:'维修总成本', val:money(o.amtTotal), hint:'单箱 '+money1(o.amtPerEq)+' · 未完成预估 '+money(o.amtOpen), cls:'cost'},
     {d:'cost', lab:'单均成本', val:money1(o.amtAvg), hint:'中位 '+money1(o.costMed)+' · P90 '+money1(o.costP90), cls:'cost'}
   ];
@@ -2167,7 +2179,8 @@ function fillNotes(){
     '不能用 Office 直接定城市——Office 是区域办，CUTPE 管全台、SDGTH 管全泰、CUSNZ 管华南，直接映射会把台湾并成基隆一个城市。'+
     '少数 SP 在本国没有修过箱（如只在南沙作业的香港服务商），归到该国主城市。区域明细只到 Provider 一层，不挂堆场。'+
     '本区间跨区作业（SP 在所属国以外的堆场修箱）共 <b>'+fmt((LAST&&LAST.mmTotal)||0)+' 单</b>，国家组合见「跨区作业汇总」卡片。<br>'+
-    '<b>10. 特殊箱头剔除</b>：顶部勾选「剔除特殊箱头」后，箱号以 <b>BAXU / BXAU / SLVU / VOLU / VOTU</b> 开头的维修单不计入任何卡片、表格、下钻明细与导出（与类型/箱型/区间筛选叠加生效）；不勾选时即为原始全量数据。';
+    '<b>10. 特殊箱头剔除</b>：顶部勾选「剔除特殊箱头」后，箱号以 <b>BAXU / BXAU / SLVU / VOLU / VOTU</b> 开头的维修单不计入任何卡片、表格、下钻明细与导出（与类型/箱型/区间筛选叠加生效）；不勾选时即为原始全量数据。<br>'+
+    '<b>11. 周转均值口径</b>：KPI 的五张周转卡（周转中位数、平均维修天数、JO→完工、进场→估价、估价→完工）统计时剔除「Gate In → 估价提交 &gt; 100 天」的异常单；分布图、表格与明细不受此影响。';
 }
 
 /* ====================== 主流程 ====================== */
