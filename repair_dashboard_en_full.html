@@ -494,7 +494,7 @@ function compute(){
     costB3:{b1:0,b2:0,b3:0}, amt3:{b1:0,b2:0,b3:0},
     amtTotal:0, amtDone:0, amtOpen:0, costArr:[], highCost:[], anomalies:[], acls:{},
     mmTotal:0, mmMap:new Map(),
-    typeCnt:[0,0], turnArr:[], cycArr:[], estRepArr:[], yards:new Map(), undue:[], monthly:new Map(), rows:[] };
+    typeCnt:[0,0], turnArr:[], cycArr:[], estRepArr:[], gtEstArr:[], yards:new Map(), undue:[], monthly:new Map(), rows:[] };
   for(var i=0;i<ROWS.length;i++){
     var r = ROWS[i], jod = r[5];
     if(jod < from || jod > to) continue;
@@ -547,6 +547,8 @@ function compute(){
         /* Estimate submitted → Repair: Repair Date − estimate submitted date */
         var _ed = (DATA.estByEq || {})[eq + '|' + dayToStr(jod)];
         if(_ed != null) o.estRepArr.push(rpd - _ed);
+        /* Gate In → Estimate submitted: estimate date − Gate In Date */
+        if(_ed != null) o.gtEstArr.push(_ed - gid);
       }
     }
 
@@ -589,6 +591,7 @@ function compute(){
   o.turnMed = median(o.turnArr); o.turnP90 = quantile(o.turnArr,.9); o.turnAvg = mean(o.turnArr);
   o.cycMed = median(o.cycArr); o.cycP90 = quantile(o.cycArr,.9); o.cycAvg = mean(o.cycArr);
   o.estRepMed = median(o.estRepArr); o.estRepP90 = quantile(o.estRepArr,.9); o.estRepAvg = mean(o.estRepArr);
+  o.gtEstMed = median(o.gtEstArr); o.gtEstP90 = quantile(o.gtEstArr,.9); o.gtEstAvg = mean(o.gtEstArr);
   o.costMed = median(o.costArr); o.costP90 = quantile(o.costArr,.9);
   o.amtAvg = o.orders ? o.amtTotal / o.orders : 0;
   o.amtPerEq = o.eqs ? o.amtTotal / o.eqs : 0;
@@ -855,6 +858,8 @@ function buildShell(){
     else if(k==='cyc') drill('JO → repair turnaround detail', 'Completed orders: J/O Date → Repair Date', function(r,d){ return d.done; });
     else if(k==='estrep') drill('Estimate → repair turnaround detail', 'Completed orders: estimate submitted date → Repair Date (orders without an estimate date are excluded)',
       function(r,d){ return d.done && (DATA.estByEq || {})[r[1]+'|'+dayToStr(r[5])] != null; });
+    else if(k==='gtest') drill('Gate In → estimate turnaround detail', 'Completed orders: Gate In Date → estimate submitted date (orders without an estimate date are excluded)',
+      function(r,d){ return d.done && (DATA.estByEq || {})[r[1]+'|'+dayToStr(r[5])] != null; });
     else if(k==='cost') drill('Cost detail', 'All records for the current range and JO type', null);
   };
 
@@ -1059,6 +1064,7 @@ function fillKpi(o){
     {d:'turn', lab:'Median turnaround', val:f1(o.turnMed)+' d', hint:'P90 '+f1(o.turnP90)+' d · anomalies '+fmt(o.abnormal), cls:''},
     {d:'turn', lab:'Average turnaround', val:f1(o.turnAvg)+' d', hint:'Median '+f1(o.turnMed)+' d · P90 '+f1(o.turnP90)+' d', cls:''},
     {d:'cyc', lab:'Avg turnaround (JO → repair)', val:f1(o.cycAvg)+' d', hint:'Median '+f1(o.cycMed)+' d · P90 '+f1(o.cycP90)+' d', cls:''},
+    {d:'gtest', lab:'Avg turnaround (Gate In → estimate)', val:f1(o.gtEstAvg)+' d', hint:'Median '+f1(o.gtEstMed)+' d · P90 '+f1(o.gtEstP90)+' d', cls:''},
     {d:'estrep', lab:'Avg turnaround (Estimate → repair)', val:f1(o.estRepAvg)+' d', hint:'Median '+f1(o.estRepMed)+' d · P90 '+f1(o.estRepP90)+' d', cls:''},
     {d:'cost', lab:'Repair cost', val:money(o.amtTotal), hint:'Per box '+money1(o.amtPerEq)+' · open est. '+money(o.amtOpen), cls:'cost'},
     {d:'cost', lab:'Avg cost/order', val:money1(o.amtAvg), hint:'Median '+money1(o.costMed)+' · P90 '+money1(o.costP90), cls:'cost'}
