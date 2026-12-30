@@ -227,6 +227,10 @@ tfoot td{position:sticky;bottom:0;background:#FFF8E6;font-weight:650;border-top:
     <select class="boxsel" id="boxSel" title="Filter by container type (applies to all cards)">
       <option value="all">All types</option>
     </select>
+    <label id="exSpecL" title="Exclude special container prefixes BAXU / BXAU / SLVU / VOLU / VOTU (statistics only, raw data unchanged)"
+      style="display:flex;align-items:center;gap:4px;font-size:12px;color:#2b3445;cursor:pointer;user-select:none;white-space:nowrap">
+      <input type="checkbox" id="exSpec" style="cursor:pointer">Exclude special prefixes
+    </label>
     <div class="rangep">
       <label>J/O Date</label>
       <input type="date" id="dFrom">
@@ -480,7 +484,9 @@ function esc(s){ return (''+s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replac
 
 var ST = { ymvExp: new Set(), undMode:'turn', type:'all', box:'all', from:0, to:0, yardFilter:'all', yardQuery:'', undQuery:'', highQuery:'',
            anomQuery:'', acls:'all', yardSort:{k:'overdue',d:-1}, exp:new Set(),
-           mxDim:'city', mxMetric:'orders', geoMode:'sp', mvMode:'ALL', mexp:new Set() };
+           mxDim:'city', mxMetric:'orders', geoMode:'sp', mvMode:'ALL', mexp:new Set(), exSpec:false };
+/* Special container prefixes: when "Exclude special prefixes" is ticked these are left out of every statistic */
+var SPEC_RE = /^(BAXU|BXAU|SLVU|VOLU|VOTU)/i;
 var LAST = null, SHELL = false;
 
 /* ====================== 计算 ====================== */
@@ -500,6 +506,7 @@ function compute(){
     if(jod < from || jod > to) continue;
     if(tf !== 'all' && r[0] !== +tf) continue;
     if(bx && bx !== 'all' && TS[r[4]] !== bx) continue;
+    if(ST.exSpec && SPEC_RE.test(r[1])) continue;
     var gi=r[2], g=GROUPS[gi], gid=r[6], rpd=r[7], amt=r[8], eq=r[1];
     var done = rpd > 0;
     var valid = !(rpd && (rpd > BASE || rpd < MIN2020));
@@ -611,6 +618,7 @@ function iterRows(cb){
     if(jod<from || jod>to) continue;
     if(tf!=='all' && r[0]!==+tf) continue;
     if(bx && bx!=='all' && TS[r[4]]!==bx) continue;
+    if(ST.exSpec && SPEC_RE.test(r[1])) continue;
     var done=r[7]>0, eff=done? r[7]:BASE;
     var valid = !(r[7] && (r[7]>BASE || r[7]<MIN2020));
     cb(r, {done:done, valid:valid, turn:eff-r[6], cyc:eff-jod, jod:jod, gid:r[6], rpd:r[7], amt:r[8]});
@@ -2218,7 +2226,8 @@ function fillNotes(){
     '<b>8. Anomalies</b> — mutually exclusive, one class per order: (1) future repair date (2) repair before 2020 (3) negative turnaround (gate-in after repair) (4) negative completion (repair before J/O) (5) negative amount (reversal) (6) long dwell (turnaround &gt; 365 days). Classes 1–5 are data errors worth fixing in the system; class 6 is not an error but needs follow-up.<br>'+
     '<b>9. Regional attribution (important)</b> — <b>country = first two letters of SP Code; city = the yard&#39;s actual city</b> for domestic yards (e.g. CN363942&#39;s CNSWAT02 in Shantou stays in Shantou). Only <b>overseas yards</b> (yard country ≠ SP country) are folded into the SP&#39;s main home port (its busiest city within its own country). Office cannot be used directly: CUTPE covers all Taiwan, SDGTH all Thailand, CUSNZ all South China, which would collapse Taiwan into Keelung. A few SPs repair nothing at home (e.g. a Hong Kong vendor working only in Nansha) and fall back to the country&#39;s main city. The regional table stops at Provider level.<br>'+
     '<b>10. Gate-in empty</b> — from CIN_M1051 (SOC=Exclude, Bound=IN, Location=Yard), collected monthly per facility and rolled up by Handling Vendor (SP Code). Gate-in boxes and repair orders share the same tree so the <b>repairs / gate-in</b> ratio is comparable; note that repairs count orders while gate-in counts moves.<br>'+
-    '<b>11. Cross-region work</b> (SP repairing at yards outside its country) in this range: <b>'+fmt((LAST&&LAST.mmTotal)||0)+' orders</b> — see the cross-region card.';
+    '<b>11. Cross-region work</b> (SP repairing at yards outside its country) in this range: <b>'+fmt((LAST&&LAST.mmTotal)||0)+' orders</b> — see the cross-region card.<br>'+
+    '<b>12. Special container prefixes</b> — tick <b>Exclude special prefixes</b> at the top to leave container numbers starting with <b>BAXU / BXAU / SLVU / VOLU / VOTU</b> out of every card, table, drill-down and export (combines with type / box / date filters). Unticked = original full data.';
 }
 
 /* ====================== 主流程 ====================== */
@@ -2227,7 +2236,8 @@ function render(){
   var o = compute(); LAST = o;
   if(!SHELL){ buildShell(); fillNotes(); }
   fillKpi(o); fillBuckets(o); fillTop(o); fillCostTop(o); fillCny(); fillMonthly(o); fillMvn(); fillYardMv(); fillMonthMatrix(); fillTree(); fillUnd(); fillHigh(); fillAnomaly(); fillMm();
-  document.getElementById('cntBar').innerHTML = '<b>'+fmt(o.orders)+'</b> repair orders · '+fmt(o.eqs)+' boxes · '+money(o.amtTotal);
+  document.getElementById('cntBar').innerHTML = '<b>'+fmt(o.orders)+'</b> repair orders · '+fmt(o.eqs)+' boxes · '+money(o.amtTotal)+
+    (ST.exSpec ? ' <span style="color:#C0392B" title="Special prefixes BAXU/BXAU/SLVU/VOLU/VOTU excluded">· special prefixes excluded</span>' : '');
   document.getElementById('footBox').innerHTML =
     'Source: ops.culines.com · MNR_M5030 · '+fmt(DATA.n)+' repair orders (2026-01-01 ~ '+DATA.baseStr+')<br>'+
     'Computed in '+Math.round(performance.now()-t0)+' ms · switch JO type or date range to recompute';
@@ -2323,6 +2333,13 @@ function init(){
     bs.innerHTML = opts.join('');
     bs.value = ST.box || 'all';
     bs.onchange = function(){ ST.box = this.value; render(); };
+  }
+
+  /* Exclude special prefixes (BAXU/BXAU/SLVU/VOLU/VOTU): when ticked every card / detail / export uses the rest */
+  var xs = document.getElementById('exSpec');
+  if(xs){
+    xs.checked = !!ST.exSpec;
+    xs.onchange = function(){ ST.exSpec = this.checked; render(); };
   }
 
   var maxD = new Date(DATA.max*DAY_MS), y = maxD.getUTCFullYear(), m = maxD.getUTCMonth()+1;
