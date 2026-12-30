@@ -428,7 +428,7 @@ function compute(){
     costB3:{b1:0,b2:0,b3:0}, amt3:{b1:0,b2:0,b3:0},
     amtTotal:0, amtDone:0, amtOpen:0, costArr:[], highCost:[], anomalies:[], acls:{},
     mmTotal:0, mmMap:new Map(),
-    typeCnt:[0,0], turnArr:[], cycArr:[], yards:new Map(), undue:[], monthly:new Map(), rows:[] };
+    typeCnt:[0,0], turnArr:[], cycArr:[], estRepArr:[], yards:new Map(), undue:[], monthly:new Map(), rows:[] };
   for(var i=0;i<ROWS.length;i++){
     var r = ROWS[i], jod = r[5];
     if(jod < from || jod > to) continue;
@@ -476,7 +476,12 @@ function compute(){
 
     if(valid){
       o.turnB[bucket(turn)]++; o.cycB[bucket(cyc)]++;
-      if(done){ o.turnArr.push(turn); o.cycArr.push(cyc); }
+      if(done){
+        o.turnArr.push(turn); o.cycArr.push(cyc);
+        /* 估价提交日 → 完工：Repair Date − 估价提交日 */
+        var _ed = (DATA.estByEq || {})[eq + '|' + dayToStr(jod)];
+        if(_ed != null) o.estRepArr.push(rpd - _ed);
+      }
     }
 
     var y = o.yards.get(gi);
@@ -517,6 +522,7 @@ function compute(){
   o.eqs = o.eqSet.size;
   o.turnMed = median(o.turnArr); o.turnP90 = quantile(o.turnArr,.9); o.turnAvg = mean(o.turnArr);
   o.cycMed = median(o.cycArr); o.cycP90 = quantile(o.cycArr,.9); o.cycAvg = mean(o.cycArr);
+  o.estRepMed = median(o.estRepArr); o.estRepP90 = quantile(o.estRepArr,.9); o.estRepAvg = mean(o.estRepArr);
   o.costMed = median(o.costArr); o.costP90 = quantile(o.costArr,.9);
   o.amtAvg = o.orders ? o.amtTotal / o.orders : 0;
   o.amtPerEq = o.eqs ? o.amtTotal / o.eqs : 0;
@@ -781,6 +787,8 @@ function buildShell(){
     else if(k==='joover') drill('超期（JO 发出 >7 天）', 'JO 已发出超过 7 天仍未完成', function(r,d){ return !d.done && d.cyc > 7; });
     else if(k==='turn') drill('周转时间明细', '已完成单，按 J/O Date 倒序', function(r,d){ return d.done; });
     else if(k==='cyc') drill('JO→完工周转明细', '已完成单：J/O Date → Repair Date', function(r,d){ return d.done; });
+    else if(k==='estrep') drill('估价→完工周转明细', '已完成单：估价提交日 → Repair Date（无估价提交日的单不参与统计）',
+      function(r,d){ return d.done && (DATA.estByEq || {})[r[1]+'|'+dayToStr(r[5])] != null; });
     else if(k==='cost') drill('成本明细', '当前区间与类型下的全部记录', null);
   };
 
@@ -985,6 +993,7 @@ function fillKpi(o){
     {d:'turn', lab:'周转中位数', val:f1(o.turnMed)+' 天', hint:'P90 '+f1(o.turnP90)+' 天 · 异常 '+fmt(o.abnormal), cls:''},
     {d:'turn', lab:'平均维修天数', val:f1(o.turnAvg)+' 天', hint:'中位 '+f1(o.turnMed)+' 天 · P90 '+f1(o.turnP90)+' 天', cls:''},
     {d:'cyc', lab:'平均周转（JO→完工）', val:f1(o.cycAvg)+' 天', hint:'中位 '+f1(o.cycMed)+' 天 · P90 '+f1(o.cycP90)+' 天', cls:''},
+    {d:'estrep', lab:'平均周转（估价→完工）', val:f1(o.estRepAvg)+' 天', hint:'中位 '+f1(o.estRepMed)+' 天 · P90 '+f1(o.estRepP90)+' 天', cls:''},
     {d:'cost', lab:'维修总成本', val:money(o.amtTotal), hint:'单箱 '+money1(o.amtPerEq)+' · 未完成预估 '+money(o.amtOpen), cls:'cost'},
     {d:'cost', lab:'单均成本', val:money1(o.amtAvg), hint:'中位 '+money1(o.costMed)+' · P90 '+money1(o.costP90), cls:'cost'}
   ];
