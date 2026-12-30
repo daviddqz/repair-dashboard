@@ -557,8 +557,8 @@ function compute(){
         if(_ed != null) o.estRepArr.push(rpd - _ed);
         /* Gate In → Estimate submitted: estimate date − Gate In Date */
         if(_ed != null) o.gtEstArr.push(_ed - gid);
-        /* KPI card basis: exclude orders whose Gate In → estimate exceeds 60 days (cards only) */
-        var _badGE = (_ed != null) && (_ed - gid > 60);
+        /* KPI card basis: exclude orders whose Gate In → estimate exceeds 30 days (cards only) */
+        var _badGE = (_ed != null) && (_ed - gid > 30);
         if(!_badGE){
           o.kTurnArr.push(turn); o.kCycArr.push(cyc);
           if(_ed != null){ o.kEstRepArr.push(rpd - _ed); o.kGtEstArr.push(_ed - gid); }
@@ -606,7 +606,7 @@ function compute(){
   o.cycMed = median(o.cycArr); o.cycP90 = quantile(o.cycArr,.9); o.cycAvg = mean(o.cycArr);
   o.estRepMed = median(o.estRepArr); o.estRepP90 = quantile(o.estRepArr,.9); o.estRepAvg = mean(o.estRepArr);
   o.gtEstMed = median(o.gtEstArr); o.gtEstP90 = quantile(o.gtEstArr,.9); o.gtEstAvg = mean(o.gtEstArr);
-  /* KPI card basis: excluding Gate In→estimate >60 days (other tables/distributions keep the raw values above) */
+  /* KPI card basis: excluding Gate In→estimate >30 days (other tables/distributions keep the raw values above) */
   o.kTurnMed = median(o.kTurnArr); o.kTurnP90 = quantile(o.kTurnArr,.9); o.kTurnAvg = mean(o.kTurnArr);
   o.kCycMed = median(o.kCycArr); o.kCycP90 = quantile(o.kCycArr,.9); o.kCycAvg = mean(o.kCycArr);
   o.kEstRepMed = median(o.kEstRepArr); o.kEstRepP90 = quantile(o.kEstRepArr,.9); o.kEstRepAvg = mean(o.kEstRepArr);
@@ -2240,7 +2240,7 @@ function fillNotes(){
     '<b>10. Gate-in empty</b> — from CIN_M1051 (SOC=Exclude, Bound=IN, Location=Yard), collected monthly per facility and rolled up by Handling Vendor (SP Code). Gate-in boxes and repair orders share the same tree so the <b>repairs / gate-in</b> ratio is comparable; note that repairs count orders while gate-in counts moves.<br>'+
     '<b>11. Cross-region work</b> (SP repairing at yards outside its country) in this range: <b>'+fmt((LAST&&LAST.mmTotal)||0)+' orders</b> — see the cross-region card.<br>'+
     '<b>12. Special container prefixes</b> — tick <b>Exclude special prefixes</b> at the top to leave container numbers starting with <b>BAXU / BXAU / SLVU / VOLU / VOTU</b> out of every card, table, drill-down and export (combines with type / box / date filters). Unticked = original full data.<br>'+
-    '<b>13. Turnaround KPI basis</b> — the five turnaround cards (Median turnaround, Average turnaround, JO→repair, Gate In→estimate, Estimate→repair) exclude orders whose <b>Gate In → estimate submission exceeds 60 days</b>; distribution charts, tables and drill-down lists are unaffected.';
+    '<b>13. Turnaround KPI basis</b> — the five turnaround cards (Median turnaround, Average turnaround, JO→repair, Gate In→estimate, Estimate→repair) exclude orders whose <b>Gate In → estimate submission exceeds 30 days</b>; distribution charts, tables and drill-down lists are unaffected.';
 }
 
 /* ====================== 主流程 ====================== */
