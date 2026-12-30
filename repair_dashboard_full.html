@@ -491,8 +491,8 @@ function compute(){
         if(_ed != null) o.estRepArr.push(rpd - _ed);
         /* 进场 → 估价提交：估价提交日 − Gate In Date */
         if(_ed != null) o.gtEstArr.push(_ed - gid);
-        /* KPI 卡片口径：剔除 Gate In → 估价 >100 天的异常单（只影响这几张平均/中位周转卡） */
-        var _badGE = (_ed != null) && (_ed - gid > 100);
+        /* KPI 卡片口径：剔除 Gate In → 估价 >60 天的异常单（只影响这几张平均/中位周转卡） */
+        var _badGE = (_ed != null) && (_ed - gid > 60);
         if(!_badGE){
           o.kTurnArr.push(turn); o.kCycArr.push(cyc);
           if(_ed != null){ o.kEstRepArr.push(rpd - _ed); o.kGtEstArr.push(_ed - gid); }
@@ -540,7 +540,7 @@ function compute(){
   o.cycMed = median(o.cycArr); o.cycP90 = quantile(o.cycArr,.9); o.cycAvg = mean(o.cycArr);
   o.estRepMed = median(o.estRepArr); o.estRepP90 = quantile(o.estRepArr,.9); o.estRepAvg = mean(o.estRepArr);
   o.gtEstMed = median(o.gtEstArr); o.gtEstP90 = quantile(o.gtEstArr,.9); o.gtEstAvg = mean(o.gtEstArr);
-  /* KPI 卡片专用口径：剔除 Gate In→估价 >100 天的单后的中位/均值/P90（其余表格/分布仍用上面的原值） */
+  /* KPI 卡片专用口径：剔除 Gate In→估价 >60 天的单后的中位/均值/P90（其余表格/分布仍用上面的原值） */
   o.kTurnMed = median(o.kTurnArr); o.kTurnP90 = quantile(o.kTurnArr,.9); o.kTurnAvg = mean(o.kTurnArr);
   o.kCycMed = median(o.kCycArr); o.kCycP90 = quantile(o.kCycArr,.9); o.kCycAvg = mean(o.kCycArr);
   o.kEstRepMed = median(o.kEstRepArr); o.kEstRepP90 = quantile(o.kEstRepArr,.9); o.kEstRepAvg = mean(o.kEstRepArr);
@@ -2180,7 +2180,7 @@ function fillNotes(){
     '少数 SP 在本国没有修过箱（如只在南沙作业的香港服务商），归到该国主城市。区域明细只到 Provider 一层，不挂堆场。'+
     '本区间跨区作业（SP 在所属国以外的堆场修箱）共 <b>'+fmt((LAST&&LAST.mmTotal)||0)+' 单</b>，国家组合见「跨区作业汇总」卡片。<br>'+
     '<b>10. 特殊箱头剔除</b>：顶部勾选「剔除特殊箱头」后，箱号以 <b>BAXU / BXAU / SLVU / VOLU / VOTU</b> 开头的维修单不计入任何卡片、表格、下钻明细与导出（与类型/箱型/区间筛选叠加生效）；不勾选时即为原始全量数据。<br>'+
-    '<b>11. 周转均值口径</b>：KPI 的五张周转卡（周转中位数、平均维修天数、JO→完工、进场→估价、估价→完工）统计时剔除「Gate In → 估价提交 &gt; 100 天」的异常单；分布图、表格与明细不受此影响。';
+    '<b>11. 周转均值口径</b>：KPI 的五张周转卡（周转中位数、平均维修天数、JO→完工、进场→估价、估价→完工）统计时剔除「Gate In → 估价提交 &gt; 60 天」的异常单；分布图、表格与明细不受此影响。';
 }
 
 /* ====================== 主流程 ====================== */
